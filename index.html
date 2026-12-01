@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Смета плотника</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffc72c">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+/* VOICE   рабочий инструмент мастера на объекте: просто, крупно, без украшений
+   IDEA    рулетка и блокнот плотника: жёлтое полотно с рисками, чёрные цифры
+   PICTURE живая смета: план помещения с размерами и крупный итог на жёлтой ленте внизу
+   COLOUR  белый (ночью графит) фон, графит #1b1b1b, жёлтый рулетки #ffc72c, красный #c81e17, тёплый серый
+   TYPE    Fira Sans Condensed 700 для цифр и заголовков + Fira Sans для текста
+   LAYOUT  телефон: шапка, одна колонка карточек, лента итога снизу; шире — та же колонка до 760 px по центру */
+:root{--bg:#fff;--ink:#1b1b1b;--mute:#66635c;--panel:#f4f2ec;--panel2:#e9e5db;--line:#d7d2c6;--red:#c81e17;--wood:#edd3a3;--grain:#c9a46a;--focus:#1b1b1b;--yel:#ffc72c;--shade:rgba(0,0,0,.14);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141517;--ink:#f2f0ea;--mute:#a9a69d;--panel:#1f2124;--panel2:#2b2e32;--line:#3b3f45;--red:#ff7a6e;--wood:#5f4c2d;--grain:#86693d;--focus:#ffc72c;--shade:rgba(0,0,0,.5)}}
+:root[data-theme=dark]{--bg:#141517;--ink:#f2f0ea;--mute:#a9a69d;--panel:#1f2124;--panel2:#2b2e32;--line:#3b3f45;--red:#ff7a6e;--wood:#5f4c2d;--grain:#86693d;--focus:#ffc72c;--shade:rgba(0,0,0,.5);color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 "Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{flex:none}
+h1,h2,h3,.big,.sum{font-family:"Fira Sans Condensed","Fira Sans",system-ui,sans-serif}
+.tn,.sum,.big{font-variant-numeric:tabular-nums}
+p{margin:8px 0}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:2px;min-height:58px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
+.bar h1{flex:1;margin:0 8px;font-size:24px;line-height:1.1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1[role=button]{cursor:pointer}
+.bar .sub{display:block;font:500 13px/1.3 "Fira Sans",system-ui,sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{max-width:760px;margin:0 auto;padding:0 16px 10px}
+.ib{width:44px;height:44px;display:inline-grid;place-items:center;border:0;background:none;border-radius:12px;padding:0;color:inherit;flex:none}
+.ib svg{width:24px;height:24px}
+.ib:active{background:var(--panel2)}
+main{display:block;max-width:760px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right)) calc(150px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.card{background:var(--panel);border-radius:18px;padding:16px;margin:0 0 12px}
+.card h2{font-size:22px;line-height:1.1;margin:0 0 12px;font-weight:700}
+h4{font:600 14px/1.3 "Fira Sans",sans-serif;color:var(--mute);margin:18px 0 8px}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:16px;line-height:1.15;text-align:center;color:var(--ink)}
+.btn svg{width:20px;height:20px}
+.btn.y{background:var(--yel);border-color:var(--yel);color:#1b1b1b}
+.btn.del{color:var(--red)}
+.btn.w{width:100%;margin-top:10px}
+.btn.s{min-height:42px;padding:0 14px;font-size:15px;border-radius:12px}
+.btn:active,.chip:active{transform:translateY(1px)}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.stackb{display:grid;gap:8px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.f{display:block;margin:0 0 10px}
+.f>span:first-child{display:block;font-size:14px;color:var(--mute);margin:0 0 5px}
+.in{display:block;width:100%;min-height:50px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:17px;line-height:1.2}
+.in:focus{border-color:var(--ink);outline:2px solid var(--focus);outline-offset:0}
+.in::placeholder{color:var(--mute);opacity:.75}
+.u{position:relative;display:block}
+.u .in{padding-right:46px}
+.u i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:15px;color:var(--mute);pointer-events:none}
+select.in{appearance:none;-webkit-appearance:none;padding-right:38px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center}
+textarea.in{min-height:180px;font-size:15px;resize:vertical}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips.h{flex-wrap:nowrap;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chips.h .chip{flex:none}
+.chip{min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:500;font-size:15px;color:var(--ink);white-space:nowrap}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.seg{display:flex;background:var(--panel2);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:42px;border:0;border-radius:11px;background:none;font-weight:600;font-size:15px;color:var(--ink);padding:0 6px;line-height:1.15}
+.seg button.on{background:var(--bg);box-shadow:0 1px 3px var(--shade)}
+.sw{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:500;cursor:pointer}
+.sw input{width:24px;height:24px;margin:0;accent-color:#1b1b1b;flex:none}
+.list{display:grid;gap:10px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:0;border-radius:16px;padding:14px;min-height:64px;color:var(--ink);cursor:pointer}
+.item .t{font-weight:600;font-size:17px;line-height:1.25}
+.item .d{font-size:14px;color:var(--mute);margin-top:2px}
+.item .chev{width:20px;height:20px;color:var(--mute)}
+.sum{font-weight:700;font-size:20px;white-space:nowrap}
+.st{display:inline-block;padding:0 8px;border-radius:999px;background:var(--panel2);color:var(--ink);font-weight:600;font-size:13px}
+.st.w{background:var(--yel);color:#1b1b1b}
+.st.c{background:transparent;border:1px solid var(--line)}
+.flag{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--yel);color:#1b1b1b;font:600 13px/1.5 "Fira Sans",sans-serif;white-space:nowrap}
+.note{background:var(--panel2);border-left:4px solid var(--yel);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:15px}
+.ln{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;cursor:pointer}
+.ln.grey{border-style:dashed}
+.ln.grey .nm,.ln.grey .sum{color:var(--mute)}
+.ln .nm{font-weight:600;line-height:1.3}
+.kk{font-size:14px;color:var(--mute);font-weight:400}
+.ln .cl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:6px}
+.ln .q{font-size:15px;color:var(--mute)}
+.ln .sum{font-size:19px}
+.fig{position:relative;height:160px;margin:2px 0 8px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:600 14px "Fira Sans Condensed",system-ui,sans-serif;fill:var(--ink)}
+.fig text.ph{font:500 14px "Fira Sans",sans-serif;fill:var(--mute)}
+.fig text.hl{paint-order:stroke;stroke:var(--wood);stroke-width:4px}
+.op{margin:0 0 10px}
+.opl{font-size:14px;color:var(--mute);margin:0 0 4px}
+.opi{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 78px 44px;gap:6px;align-items:center}
+.opi.s1{grid-template-columns:minmax(0,1fr) 44px}
+.opi.s2{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+.opi.s3{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}
+.opi .in{min-height:46px;padding:8px 10px;font-size:16px}
+.opi .u .in{padding-right:34px}
+.opi .u i{right:9px;font-size:14px}
+.opi .x{color:var(--mute)}
+.lnk{border:0;background:none;padding:0 0 0 6px;color:var(--ink);text-decoration:underline;font-size:14px;min-height:32px}
+.mx{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 16px;margin-top:12px}
+.mx div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.mx b{font:700 16px "Fira Sans Condensed",sans-serif;white-space:nowrap}
+.tape{position:fixed;left:0;right:0;bottom:0;z-index:30;display:block;width:100%;border:0;text-align:left;color:#1b1b1b;background:var(--yel);padding:17px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));box-shadow:0 -3px 12px var(--shade)}
+.tape::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,#c81e17 0 2px,transparent 2px 100px) 0 0/100% 10px no-repeat,repeating-linear-gradient(90deg,#1b1b1b 0 1.5px,transparent 1.5px 20px) 0 0/100% 7px no-repeat,repeating-linear-gradient(90deg,#1b1b1b 0 1px,transparent 1px 5px) 0 0/100% 4px no-repeat}
+.tape .in2{display:flex;align-items:flex-end;gap:12px;max-width:760px;margin:0 auto}
+.tape .lbl{display:block;font-weight:600;font-size:14px}
+.tape .d2{display:block;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tape .big{font-size:clamp(28px,8.5vw,38px);font-weight:700;line-height:1;white-space:nowrap}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left))}
+.nav button{flex:1;max-width:200px;min-height:60px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--mute);padding:6px 0}
+.nav svg{width:46px;height:30px;padding:3px 11px;border-radius:12px}
+.nav button.on{color:var(--ink)}
+.nav button.on svg{background:var(--yel);color:#1b1b1b}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));z-index:31;box-shadow:0 4px 14px var(--shade);border-radius:999px;padding:0 22px;min-height:56px;font-size:17px}
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .18s}
+.scrim.show{opacity:1}
+.sheet{width:100%;max-width:760px;max-height:92%;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:22px 22px 0 0;padding:6px max(16px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transform:translateY(30px);transition:transform .2s ease-out}
+.scrim.show .sheet{transform:none}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 6px}
+.shead{position:sticky;top:-6px;z-index:3;background:var(--bg);display:flex;align-items:flex-start;gap:8px;padding:6px 0 10px}
+.shead h3{font-size:24px;line-height:1.1;margin:4px 0 2px;font-weight:700}
+.res{background:var(--yel);color:#1b1b1b;border-radius:16px;padding:12px 16px;margin:0 0 6px}
+.res .big{font-size:34px;font-weight:700;line-height:1.05}
+.res .mute{color:#3d3a33}
+.srch{position:relative;margin:0 0 10px}
+.srch svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--mute);z-index:1}
+.srch .in{padding-left:42px}
+.gh{font:700 15px/1.2 "Fira Sans",sans-serif;color:var(--mute);margin:16px 0 6px}
+.wi{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
+.wadd{flex:1;display:block;text-align:left;border:0;background:none;padding:10px 4px;min-height:56px;color:var(--ink)}
+.wadd .t,.crn .t{display:block;font-weight:500;line-height:1.3}
+.wadd .d,.crn .d{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+.wi.done .wadd .t{font-weight:700}
+.star svg{width:22px;height:22px}
+.star.on svg{fill:var(--yel);stroke:#8a6a00}
+.cr{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
+.crn{display:block;text-align:left;border:0;background:none;padding:8px 0;min-height:52px;color:var(--ink)}
+.cr.hid .crn{opacity:.55}
+.crp .in{min-height:46px;font-size:16px;text-align:right;padding-right:34px}
+.crp .u i{right:10px}
+.mr{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.mr .t{font-weight:600;line-height:1.3}
+.mr .d{font-size:14px;color:var(--mute);margin-top:2px}
+.mr .d b{color:var(--ink);font-weight:600}
+.mr.cust .t,.mr.cust .sum{color:var(--mute)}
+.mr .sum{font-size:18px}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.kv b{font:700 17px "Fira Sans Condensed",sans-serif;white-space:nowrap}
+.tot .lbl{font-weight:600;color:var(--mute)}
+.tot .xl{font-size:clamp(40px,12vw,56px);font-weight:700;line-height:1;margin:4px 0 10px}
+.exr,.pr{display:grid;grid-template-columns:minmax(0,1fr) 132px 44px;gap:6px;align-items:center;margin:0 0 10px}
+.exr.km{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+.full{grid-column:1/-1}
+.me{background:#1b1b1b;color:#f2f0ea;border:1px solid #33363b}
+.me .mute{color:#b8b4aa}
+.me .in{background:#26282c;border-color:#45484e;color:#f2f0ea}
+.me .u i{color:#b8b4aa}
+.mehead{display:flex;align-items:baseline;gap:10px;width:100%;border:0;background:none;color:inherit;padding:0;min-height:40px;text-align:left}
+.mehead h2{margin:0}
+.paperwrap{overflow-x:auto;margin:0 -16px;padding:4px 16px 8px}
+.paper{min-width:560px;background:#fff;color:#1b1b1b;border-radius:6px;padding:18px;box-shadow:0 1px 6px var(--shade)}
+.toast{position:fixed;left:50%;bottom:calc(132px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:500;box-shadow:0 4px 14px var(--shade);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1;pointer-events:auto}
+.tbtn{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:36px;padding:0 2px}
+.kb .tape,.kb .nav,.kb .fab{display:none}
+.empty{padding:28px 8px;text-align:center}
+.empty .big{font-size:26px;font-weight:700;margin:0 0 8px}
+@media (min-width:720px){.bar h1{font-size:26px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="scrim" class="scrim" hidden><div id="sheet" class="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"><span id="tmsg"></span><button id="tact" class="tbtn" hidden></button></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<script>window.SMETA_PWA = true;</script>
+<script>
+(() => {
+'use strict';
+/* ---------- справочные данные (СПб и ЛО, ноябрь 2026) ---------- */
+const GR = [['Д', 'Подготовка и демонтаж'], ['К', 'Каркас и изоляция'], ['О', 'Обшивка'], ['П', 'Полы и погонаж'], ['Б', 'Баня'], ['С', 'Столярные работы'], ['Ф', 'Финишная обработка'], ['Т', 'Террасы']];
+const GRN = Object.fromEntries(GR);
+// [код, работа, ед., цена ₽ за ед. (только работа), рынок, объём по умолчанию, материал]
+const WORKS = [
+['Д1', 'Демонтаж обшивки без сохранения', 'м²', 300, '150–450', 'walls'],
+['Д2', 'Демонтаж обшивки с сохранением', 'м²', 250, '', 'walls'],
+['Д3', 'Демонтаж дощатого пола', 'м²', 250, '200–500', 'floor'],
+['Д4', 'Демонтаж плинтуса', 'пог. м', 90, '', 'pf'],
+['Д5', 'Демонтаж межкомнатной двери', 'шт', 500, '300–1 800', 'nd'],
+['Д6', 'Демонтаж деревянной перегородки', 'м²', 150, 'от 150', 'walls'],
+['Д7', 'Демонтаж обрешётки кровли', 'м²', 140, '99–182', 'slope'],
+['Д8', 'Демонтаж террасного покрытия', 'м²', 350, '', 'floor'],
+['Д9', 'Вывоз мусора', 'рейс', null, 'нет данных', 'man'],
+['К1', 'Обрешётка под обшивку (по дереву)', 'м²', 240, '80–369', 'walls', { t: 'lath', m: 'br2045' }],
+['К2', 'Выравнивающая обрешётка стен', 'м²', 1200, 'от 1 200', 'walls', { t: 'lath', m: 'br2045' }],
+['К3', 'Контробрешётка', 'м²', 250, '138–560', 'walls', { t: 'lath', m: 'br2045', pitch: 0.6 }],
+['К4', 'Обрешётка кровли шаговая', 'м²', 280, '213–350', 'slope'],
+['К5', 'Каркас перегородки', 'м²', 650, '250–1 500', 'walls'],
+['К6', 'Каркас наружной стены', 'м²', 900, '400–1 000', 'walls'],
+['К7', 'Лаги пола (без выведения уровня)', 'м²', 350, '150–1 200', 'floor', { t: 'joist', m: 'br5050', pitch: 0.5 }],
+['К8', 'Лаги с выведением уровня', 'м²', 900, '900–1 200', 'floor', { t: 'joist', m: 'br5050', pitch: 0.5 }],
+['К9', 'Черновой пол', 'м²', 600, '', 'floor'],
+['К10', 'Балки перекрытия', 'м²', 600, '500–1 000', 'floor'],
+['К11', 'Стропильная система', 'м²', 1450, '900–1 850', 'slope'],
+['К12', 'Утеплитель (минвата)', 'м²', 180, '70–250', 'walls', { t: 'area', m: 'mv100' }],
+['К13', 'Паро-, ветрозащита, фольга', 'м²', 90, '50–225', 'walls', { t: 'area', m: 'utafol' }],
+['К14', 'Леса (монтаж и демонтаж)', 'м²', 250, '', 'walls'],
+['О1', 'Вагонка, евровагонка на стены, прямо', 'м²', 650, '350–2 000', 'walls', { t: 'panel', m: 'evro96' }],
+['О2', 'Вагонка на потолок', 'м²', 840, '600–1 200', 'ceil', { t: 'panel', m: 'evro96' }],
+['О3', 'Вагонка: скосы, нестандартные стены', 'м²', 900, '', 'slope', { t: 'panel', m: 'evro96' }],
+['О4', 'Имитация бруса', 'м²', 750, '350–1 000', 'walls', { t: 'panel', m: 'imit143' }],
+['О5', 'Блок-хаус', 'м²', 1000, '500–1 000', 'walls', { t: 'panel', m: 'bh146' }],
+['О6', 'Планкен', 'м²', 750, 'нет данных (как О4)', 'walls', { t: 'panel', m: 'plank140' }],
+['О7', 'Фасадная обшивка снаружи', 'м²', 650, '400–1 500', 'walls', { t: 'panel', m: 'imit143' }],
+['О8', 'Фронтон с каркасом', 'м²', 2900, '2 300–3 600', 'gab'],
+['О9', 'Подшивка карнизов и свесов', 'пог. м', 1500, '1 500–2 500', 'man'],
+['О10', 'Откос вагонкой до 20 см', 'пог. м', 990, '640–990', 'rv'],
+['О11', 'Откос вагонкой свыше 20 см', 'пог. м', 1440, '', 'rv'],
+['О12', 'Обрамление проёма', 'шт', 1400, '', 'no'],
+['О13', 'Балкон или лоджия вагонкой', 'м²', 790, '500–1 000', 'walls', { t: 'panel', m: 'evro96' }],
+['П1', 'Шпунтованная доска на лаги', 'м²', 700, '480–900', 'floor', { t: 'floor', m: 'pol28' }],
+['П2', 'Фанера или OSB на пол', 'м²', 600, '', 'floor', { t: 'sheet', m: 'osb18' }],
+['П3', 'Плинтус деревянный', 'пог. м', 250, '130–315', 'pf', { t: 'mold', m: 'plinth' }],
+['П4', 'Галтель, потолочный плинтус', 'пог. м', 110, '', 'pc', { t: 'mold', m: 'galtel' }],
+['П5', 'Наличник, уголок, раскладка', 'пог. м', 110, '', 'man'],
+['Б1', 'Обшивка парилки (липа, абаш, осина, кедр)', 'м²', 900, '500–1 200', 'wc', { t: 'panel', m: 'lipa96' }],
+['Б2', 'Полки', 'пог. м', 800, '400–1 000+', 'man'],
+['Б3', 'Дверь в парную', 'шт', 6000, '4 000–10 000', 'nd'],
+['Б4', 'Антисептирование в бане', 'м²', 150, '', 'wc', { t: 'liquid', m: 'senezhS', coats: 2 }],
+['Б5', 'Отделка парной «под ключ» (справочно)', 'м²', 2500, '1 900–3 200', 'wc'],
+['С1', 'Межкомнатная дверь (коробка, полотно, наличники)', 'шт', 6000, '3 200–10 350', 'nd'],
+['С2', 'Дверь из массива', 'шт', 6200, '5 000–6 200', 'nd'],
+['С3', 'Входная дверь', 'шт', 6500, '5 250–8 200', 'nd'],
+['С4', 'Добор до 120 мм', 'шт', 1800, '1 000–1 800', 'nd'],
+['С5', 'Добор свыше 120 мм', 'шт', 3060, '', 'nd'],
+['С6', 'Наличники, комплект на сторону', 'компл', 500, '300–680', 'nd'],
+['С7', 'Врезка замка с ручкой', 'шт', 840, '840–1 500', 'nd'],
+['С8', 'Монтаж окна в деревянном доме', 'шт', 3750, '', 'nw'],
+['С9', 'Обсада (окосячка)', 'пог. м', 1200, '1 200–1 800', 'rv'],
+['С10', 'Подоконник', 'пог. м', 550, '', 'man'],
+['С11', 'Наружные наличники (изготовление, покраска, монтаж)', 'пог. м', 900, '390–900', 'man'],
+['С12', 'Деревянная лестница, сборка', 'пог. м', 6000, 'от 6 000', 'man'],
+['Ф1', 'Шлифовка вагонки, планкена (1 проход)', 'м²', 200, '120–270', 'walls'],
+['Ф2', 'Шлифовка стен сруба или бруса', 'м²', 390, '250–550', 'walls'],
+['Ф3', 'Шлифовка торцов', 'пог. м', 375, '', 'man'],
+['Ф4', 'Антисептирование', 'м²', 150, '150–160', 'walls', { t: 'liquid', m: 'senezh', coats: 2 }],
+['Ф5', 'Покраска, лак, лазурь — 1 слой', 'м²', 150, '100–160', 'walls', { t: 'liquid', m: 'pinotex', coats: 1 }],
+['Ф6', 'Покраска, лак — 2 слоя', 'м²', 310, '200–460', 'walls', { t: 'liquid', m: 'pinotex', coats: 2 }],
+['Ф7', 'Масло, 1 слой', 'м²', 100, '', 'walls', { t: 'liquid', m: 'oil', coats: 1 }],
+['Ф8', 'Отбеливание', 'м²', 180, '', 'walls'],
+['Ф9', '«Тёплый шов»', 'пог. м', 140, '120–300', 'man'],
+['Ф10', 'Конопатка', 'пог. м', 120, '70–280', 'man'],
+['Т1', 'Подготовка основания под террасу', 'м²', 300, '300–320', 'floor'],
+['Т2', 'Геотекстиль', 'м²', 50, '50–100', 'floor', { t: 'area', m: 'geo' }],
+['Т3', 'Лаги террасы', 'м²', 350, '280–500', 'floor', { t: 'joist', m: 'lagT', pitch: 0.4 }],
+['Т4', 'Каркас террасы из бруса', 'м²', 1200, '1 150–1 200', 'floor', { t: 'joist', m: 'lagT', pitch: 0.4 }],
+['Т5', 'Настил террасной доски прямо', 'м²', 1000, '750–1 850', 'floor', { t: 'deck', m: 'terVS', waste: 10 }],
+['Т6', 'Настил по диагонали', 'м²', 1050, '800–1 900', 'floor', { t: 'deck', m: 'terVS', waste: 15 }],
+['Т7', 'Настил ёлочкой', 'м²', 1200, '950–2 200', 'floor', { t: 'deck', m: 'terVS', waste: 20 }],
+['Т8', 'Ограждение террасы', 'пог. м', 1900, '1 000–2 240', 'man'],
+['Т9', 'Ступени', 'пог. м', 2500, '2 000–3 650', 'man'],
+['Т10', 'Лобовая доска', 'пог. м', 500, '', 'man'],
+];
+// k — вид: panel (доска), bar (брусок), sheet (лист), roll (рулон/упаковка), liquid (покрытие), fast (крепёж), mold (погонаж)
+const MATS = [
+{ id: 'evro96', c: 'clad', k: 'panel', n: 'Евровагонка хвоя АВ 12,5×96', w: 88, fw: 96, len: 3, p: 563 },
+{ id: 'shtil96', c: 'clad', k: 'panel', n: 'Вагонка штиль хвоя А 13×96', w: 90, fw: 96, len: 3, p: 790 },
+{ id: 'imit143', c: 'clad', k: 'panel', n: 'Имитация бруса сосна А 22×143', w: 135, fw: 143, len: 3, p: 660, r: 'по Москве 540–780 ₽/м²' },
+{ id: 'bh146', c: 'clad', k: 'panel', n: 'Блок-хаус 36×146', w: 130, fw: 146, len: 3, p: null, chk: 'рабочую ширину уточнить по партии' },
+{ id: 'plank140', c: 'clad', k: 'panel', n: 'Планкен 20×140, зазор 5 мм', w: 140, fw: 140, gap: 5, len: 3, p: null },
+{ id: 'lipa96', c: 'clad', k: 'panel', n: 'Вагонка липа 15×96', w: 88, fw: 96, len: 3, p: 2600, r: '2 300–2 930 ₽/м²' },
+{ id: 'abash96', c: 'clad', k: 'panel', n: 'Вагонка абаш 15×96', w: 88, fw: 96, len: 3, p: 3000, r: '2 272–5 500 ₽/м²' },
+{ id: 'pol28', c: 'floor', k: 'panel', n: 'Доска пола шпунт 28×135', w: 125, fw: 135, len: 3, p: 1270, r: '1 030–1 523 ₽/м²', chk: 'рабочую ширину уточнить по партии' },
+{ id: 'pol36', c: 'floor', k: 'panel', n: 'Доска пола шпунт 36×135', w: 125, fw: 135, len: 3, p: 1400, r: '1 300–1 500 ₽/м²', chk: 'рабочую ширину уточнить по партии' },
+{ id: 'terVS', c: 'deck', k: 'panel', n: 'Террасная доска лиственница 28×140 ВС', w: 140, fw: 140, gap: 5, len: 3, p: 1800, r: '1 445–2 184 ₽/м²' },
+{ id: 'terAB', c: 'deck', k: 'panel', n: 'Террасная доска лиственница 28×140 АВ', w: 140, fw: 140, gap: 5, len: 3, p: 1920, r: '1 858–1 983 ₽/м²' },
+{ id: 'osb9', c: 'sheet', k: 'sheet', n: 'OSB-3 9 мм, 2500×1250', area: 3.125, p: 900, r: '834–972 ₽' },
+{ id: 'osb12', c: 'sheet', k: 'sheet', n: 'OSB-3 12 мм, 2500×1250', area: 3.125, p: 1030, r: '1 015–1 051 ₽' },
+{ id: 'osb18', c: 'sheet', k: 'sheet', n: 'OSB-3 18 мм, 2500×1250', area: 3.125, p: 1750, r: '1 739–1 759 ₽' },
+{ id: 'br2045', c: 'bar', k: 'bar', n: 'Брусок строганый 20×45×3000', len: 3, p: 182, r: '179–185 ₽' },
+{ id: 'br5050', c: 'bar', k: 'bar', n: 'Брусок 50×50×3000', len: 3, p: 233, r: '229–237 ₽' },
+{ id: 'lagT', c: 'bar', k: 'bar', n: 'Брус для лаг террасы, 3 м', len: 3, p: null, chk: 'сечение — по расчёту' },
+{ id: 'mv50', c: 'ins', k: 'roll', n: 'Минвата 50 мм, упаковка 6 м²', area: 6, ov: 1, u: 'упак', p: 960, r: '160 ₽/м², рынок 99–228 ₽/м²' },
+{ id: 'mv100', c: 'ins', k: 'roll', n: 'Минвата 100 мм, упаковка 4,32 м²', area: 4.32, ov: 1, u: 'упак', p: 3190, r: '3 139–3 235 ₽' },
+{ id: 'utafol', c: 'film', k: 'roll', n: 'Пароизоляция Ютафол Н96, рулон 75 м²', area: 75, ov: 1.1, u: 'рулон', p: 2340, r: '2 200–2 481 ₽' },
+{ id: 'folga', c: 'film', k: 'roll', n: 'Фольга для бани, рулон', area: null, ov: 1.1, u: 'рулон', p: null },
+{ id: 'geo', c: 'film', k: 'roll', n: 'Геотекстиль, рулон', area: null, ov: 1.1, u: 'рулон', p: null },
+{ id: 'kl100', c: 'fast', k: 'fast', n: 'Кляймеры, 100 шт с гвоздями', per: 100, p: 125, r: '110–139 ₽' },
+{ id: 'gv100', c: 'fast', k: 'fast', n: 'Гвозди или саморезы для обшивки, 100 шт', per: 100, p: null },
+{ id: 'senezh', c: 'liq', k: 'liquid', n: 'Антисептик «Сенеж», 10 кг', cons: 0.13, cu: 'кг', pack: 10, p: 1770, r: '1 550–1 993 ₽, цены вне СПб' },
+{ id: 'senezhS', c: 'liq', k: 'liquid', n: '«Сенеж Сауна»', cons: 0.075, cu: 'кг', pack: null, p: null },
+{ id: 'pinotex', c: 'liq', k: 'liquid', n: 'Pinotex Classic Plus', cons: 0.0833, cu: 'л', pack: null, p: null, r: '1 л на 10–14 м² за слой' },
+{ id: 'oil', c: 'liq', k: 'liquid', n: 'Масло для дерева', cons: 0.06, cu: 'кг', pack: null, p: null },
+{ id: 'plinth', c: 'mold', k: 'mold', n: 'Плинтус деревянный, 2,5 м', len: 2.5, p: null, chk: 'длину уточнить' },
+{ id: 'galtel', c: 'mold', k: 'mold', n: 'Галтель, 2,5 м', len: 2.5, p: null, chk: 'длину уточнить' },
+];
+const COEFS = [
+{ id: 'h3', n: 'Высота > 3 м', v: 1.2, g: 'ОКБФД' },
+{ id: 'geom', n: 'Скосы, мансарда, сложная форма', v: 1.35, g: 'ОКБФ' },
+{ id: 'ceil', n: 'Потолок', v: 1.3, g: 'ОБФ', not: ['О2'] },
+{ id: 'hard', n: 'Твёрдые породы', v: 1.1, g: 'ОПБСТ' },
+{ id: 'conc', n: 'По бетону, кирпичу', v: 2, codes: ['К1', 'К2'] },
+{ id: 'door', n: 'Нестандартная дверь', v: 1.3, codes: ['С1', 'С2', 'С3', 'Б3'] },
+{ id: 'tight', n: 'Стеснённые условия', v: 1.2, g: '*' },
+{ id: 'urg', n: 'Срочность', v: 1, g: '*' },
+{ id: 'wint', n: 'Зима, без отопления', v: 1, g: '*' },
+{ id: 'cmat', n: 'Материал заказчика', v: 1, g: '*' },
+{ id: 'diag', n: 'Диагональ', v: 1.2, lay: true },
+{ id: 'herr', n: 'Ёлочка', v: 1.25, lay: true },
+{ id: 'clip', n: 'Кляймеры', v: 1.1, fix: true },
+];
+const SETS = [
+{ id: 's_room', n: 'Комната вагонкой', items: [['К1', 'wc'], ['О1', 'walls'], ['О2', 'ceil'], ['П3', 'pf'], ['П4', 'pc'], ['Ф6', 'wc']] },
+{ id: 's_sauna', n: 'Парилка', items: [['К1', 'wc'], ['К12', 'wc'], ['К13', 'wc', { m: 'folga' }], ['Б1', 'wc'], ['Б2', 'man'], ['Б3', 'nd'], ['Б4', 'wc']] },
+{ id: 's_floor', n: 'Пол по лагам', items: [['К7', 'floor'], ['К13', 'floor'], ['К12', 'floor'], ['П1', 'floor'], ['П3', 'pf'], ['Ф6', 'floor']] },
+{ id: 's_terr', n: 'Терраса', items: [['Т1', 'floor'], ['Т2', 'floor'], ['Т3', 'floor'], ['Т5', 'floor'], ['Т8', 'man'], ['Ф7', 'floor']] },
+{ id: 's_fac', n: 'Фасад', items: [['К13', 'walls'], ['К1', 'walls'], ['О7', 'walls'], ['Ф4', 'walls'], ['Ф6', 'walls'], ['О9', 'man']] },
+];
+const SRC = { walls: ['Стены', 'м²'], ceil: ['Потолок', 'м²'], floor: ['Пол', 'м²'], wc: ['Стены + потолок', 'м²'], gab: ['Фронтоны', 'м²'], slope: ['Скаты', 'м²'], ra: ['Откосы, площадь', 'м²'], xa: ['Доп. площадь', 'м²'], pf: ['Периметр пола', 'пог. м'], pc: ['Периметр потолка', 'пог. м'], rv: ['Откосы', 'пог. м'], xl: ['Доп. длина', 'пог. м'], nd: ['Двери', 'шт'], nw: ['Окна', 'шт'], no: ['Окна и двери', 'шт'], man: ['Вручную', ''] };
+const UNIT_SRC = { 'м²': ['walls', 'ceil', 'floor', 'wc', 'gab', 'slope', 'ra', 'xa'], 'пог. м': ['pf', 'pc', 'rv', 'xl'], 'шт': ['nd', 'nw', 'no'], 'компл': ['nd', 'nw', 'no'] };
+const UNITS = ['м²', 'пог. м', 'шт', 'компл', 'рейс', 'м³', 'ч'];
+const KIND_OF = { panel: 'panel', floor: 'panel', deck: 'panel', lath: 'bar', joist: 'bar', area: 'roll', sheet: 'sheet', liquid: 'liquid', mold: 'mold' };
+const CATN = { clad: 'Обшивка', floor: 'Доска пола', deck: 'Террасная доска', bar: 'Брусок', sheet: 'Листы', ins: 'Утеплитель', film: 'Плёнки и рулоны', fast: 'Крепёж', liq: 'Покрытия', mold: 'Погонаж', own: 'Свои материалы' };
+const KINDN = { panel: 'Доска, вагонка', bar: 'Брусок', sheet: 'Лист', roll: 'Рулон, упаковка', liquid: 'Покрытие', mold: 'Погонаж' };
+const DEF = { master: '', phone: '', masterReq: '', city: '', fuelDay: 0, regionK: 1, minOrder: 0, zamer: 1500, kmRate: 0, buyFee: 500, dayRate: 9000, pw: 50, pm: 100, warranty: 12, valid: 14, round: 0, wS: 10, wD: 15, wH: 20, wFloor: 10, lath: 0.5, rough: 1.3, basis: 'f', nextNum: 1 };
+const EXP = [{ k: 'zamer', n: 'Замер / выезд' }, { k: 'deliv', n: 'Доставка материала' }, { k: 'trash', n: 'Вывоз мусора' }, { k: 'km', n: 'Выезд за город' }, { k: 'fuel', n: 'Бензин' }, { k: 'buy', n: 'Закупка материала' }, { k: 'other', n: 'Другое' }];
+const ST = ['смета', 'в работе', 'закрыт'];
+const LS = 'smeta-plotnika:v1';
+/* ---------- утилиты ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const nz = x => (typeof x === 'number' && isFinite(x)) ? x : 0;
+const r2 = x => Math.round(x * 100) / 100;
+const up = x => Math.ceil(x - 1e-9);
+const NB = ' ';
+const grp = s => s.replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+const rub = n => n == null ? '—' : (n < 0 ? '−' : '') + grp(String(Math.round(Math.abs(n)))) + NB + '₽';
+function fq(n, d) { if (n == null || !isFinite(n)) return '—'; d = d == null ? 2 : d; const p = Math.pow(10, d); const v = Math.round(n * p) / p; const s = String(Math.abs(v)).split('.'); return (v < 0 ? '−' : '') + grp(s[0]) + (s[1] ? ',' + s[1] : ''); }
+const fin = n => (n == null || !isFinite(n)) ? '' : String(Math.round(n * 1000) / 1000).replace('.', ',');
+function pnum(s) { if (s == null) return null; s = String(s).replace(/[\s ]/g, '').replace(',', '.'); if (!s || s === '-' || s === '.') return null; const v = parseFloat(s); return isFinite(v) ? v : null; }
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fdate = s => { if (!s || typeof s !== 'string') return ''; const p = s.split('-'); return p.length === 3 ? p[2] + '.' + p[1] + '.' + p[0] : s; };
+const clone = o => JSON.parse(JSON.stringify(o));
+const lcf = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : '';
+const shortN = s => String(s || '').split(',')[0];
+function plural(n, a, b, c) { n = Math.abs(Math.round(n)) % 100; const n1 = n % 10; if (n > 10 && n < 20) return c; if (n1 > 1 && n1 < 5) return b; if (n1 === 1) return a; return c; }
+
+/* ---------- состояние ---------- */
+const emptyCat = () => ({ w: {}, cw: [], m: {}, cm: [], k: {}, ck: [], sets: [], hideSets: [], recent: [], upd: 0 });
+let S = { settings: Object.assign({}, DEF), cat: emptyCat(), objs: {} };
+let DIRTY = {}, DELETED = {}, REV = 0, META = { synced: {}, demo: false };
+let V = { view: 'list', obj: null, room: null, tab: 'rooms', ctab: 'works', q: '', cq: '', me: false };
+let CC = null;
+const inval = () => { CC = null; };
+const curObj = () => (V.obj && S.objs[V.obj]) || null;
+const curRoom = () => { const o = curObj(); return (o && o.rooms.find(r => r.id === V.room)) || null; };
+
+/* ---------- справочник ---------- */
+const WMAP = {}; WORKS.forEach(a => { WMAP[a[0]] = { code: a[0], g: a[0][0], n: a[1], u: a[2], p: a[3], r: a[4] || '', src: a[5] || 'man', mat: a[6] || null }; });
+const MMAP = {}; MATS.forEach(m => { MMAP[m.id] = m; });
+const KMAP = {}; COEFS.forEach(c => { KMAP[c.id] = c; });
+function work(code) {
+  const b = WMAP[code] || S.cat.cw.find(x => x.code === code); if (!b) return null;
+  const o = S.cat.w[code] || {}; const w = Object.assign({}, b);
+  if (!b.custom && o.p !== undefined) w.p = o.p;
+  w.fav = !!o.fav; w.hide = !!o.hide; return w;
+}
+const allWorks = () => WORKS.map(a => a[0]).concat(S.cat.cw.map(x => x.code)).map(work).filter(Boolean);
+function mat(id) { const b = MMAP[id] || S.cat.cm.find(x => x.id === id); if (!b) return null; const o = !b.custom && S.cat.m[id]; return Object.assign({}, b, o || {}); }
+const allMats = () => MATS.map(m => m.id).concat(S.cat.cm.map(m => m.id)).map(mat).filter(Boolean);
+function coef(id) { const b = KMAP[id] || S.cat.ck.find(x => x.id === id); if (!b) return null; const o = !b.custom && S.cat.k[id]; return Object.assign({}, b, o || {}); }
+const allCoefs = () => COEFS.map(c => c.id).concat(S.cat.ck.map(c => c.id)).map(coef).filter(Boolean);
+function applies(c, w) { if (!c || !w || c.lay || c.fix) return false; if (c.codes) return c.codes.includes(w.code); if (c.not && c.not.includes(w.code)) return false; return c.g === '*' || (!!w.g && (c.g || '').includes(w.g)); }
+const srcFor = u => (UNIT_SRC[u] || []).concat(['man']);
+const allSets = () => SETS.filter(s => !S.cat.hideSets.includes(s.id)).concat(S.cat.sets);
+function setWorkPrice(code, v) { const d = S.cat.cw.find(x => x.code === code); if (d) { d.p = v; return; } const o = S.cat.w[code] = S.cat.w[code] || {}; if (v == null) delete o.p; else o.p = v; }
+function setMatPrice(id, v) { const d = S.cat.cm.find(x => x.id === id); if (d) { d.p = v; return; } const o = S.cat.m[id] = S.cat.m[id] || {}; if (v == null) delete o.p; else o.p = v; }
+function setMatParam(id, f, v) { const d = S.cat.cm.find(x => x.id === id); if (d) { d[f] = v; return; } const o = S.cat.m[id] = S.cat.m[id] || {}; if (v == null) delete o[f]; else o[f] = v; }
+function setCoef(id, v) { const d = S.cat.ck.find(x => x.id === id); if (d) { d.v = v == null ? 1 : v; return; } const o = S.cat.k[id] = S.cat.k[id] || {}; if (v == null) delete o.v; else o.v = v; }
+function pu(m) { switch (m.k) { case 'panel': return '₽/м²'; case 'sheet': return '₽/лист'; case 'roll': return m.u === 'упак' ? '₽/упак' : '₽/рулон'; case 'liquid': case 'fast': return '₽/упак'; default: return '₽/шт'; } }
+function buyU(m) { switch (m.k) { case 'sheet': return 'лист'; case 'roll': return m.u === 'упак' ? 'упак' : 'рулон'; case 'liquid': case 'fast': return 'упак'; default: return 'шт'; } }
+function snapMat(o, mid) { if (!o || !mid) return; if (!o.matP) o.matP = {}; if (!(mid in o.matP)) { const m = mat(mid); o.matP[mid] = m && m.p != null ? m.p : null; } }
+
+/* ---------- расчёт ---------- */
+function metrics(r) {
+  const L = nz(r.L), W = nz(r.W), H = nz(r.H), dep = nz(r.dep), per = 2 * (L + W);
+  let opA = 0, doorW = 0, nd = 0, nw = 0, rv = 0, gab = 0, slope = 0, xa = 0, xl = 0;
+  for (const o of r.ops) { const w = nz(o.w), h = nz(o.h), n = nz(o.n); opA += w * h * n; if (o.t === 'd') { doorW += w * n; nd += n; } else { nw += n; rv += (2 * h + w) * n; } }
+  for (const s of r.sur) { const a = nz(s.a), b = nz(s.b), h = nz(s.h); if (s.t === 'tri') gab += a * h / 2; else if (s.t === 'trap') gab += (a + b) / 2 * h; else if (s.t === 'slope') slope += a * b; else if (s.t === 'area') xa += a; else if (s.t === 'len') xl += a; }
+  const walls = Math.max(0, per * H - opA), fl = L * W;
+  return { walls, ceil: fl, floor: fl, wc: walls + fl, gab, slope, xa, ra: rv * dep, pf: Math.max(0, per - doorW), pc: per, rv, xl, nd, nw, no: nd + nw, L, W, H };
+}
+function lineWork(l) { return work(l.code) || { code: l.code, g: '', n: l.n || ('Работа ' + l.code), u: l.u || 'шт', p: null, r: '', src: 'man', mat: null, gone: true }; }
+const wasteLay = lay => { const s = S.settings; return lay === 'd' ? nz(s.wD) : lay === 'h' ? nz(s.wH) : nz(s.wS); };
+function lcalc(l, M) {
+  const w = lineWork(l);
+  const qty = l.src === 'man' ? nz(l.q) : r2(nz(M[l.src]));
+  const base = l.p != null ? l.p : w.p;
+  let k = 1; const labels = [];
+  for (const id of l.k) { const c = coef(id); if (c && applies(c, w) && c.v !== 1) { k *= c.v; labels.push(c.n); } }
+  if (w.mat && w.mat.t === 'panel' && l.mat) {
+    if (l.mat.lay === 'd') { k *= coef('diag').v; labels.push('диагональ'); } else if (l.mat.lay === 'h') { k *= coef('herr').v; labels.push('ёлочка'); }
+    if (l.mat.fix === 'c') { k *= coef('clip').v; labels.push('на кляймеры'); }
+  }
+  k *= nz(S.settings.regionK) || 1;
+  const unit = base == null ? null : Math.round(base * k);
+  const sum = unit == null ? 0 : Math.round(qty * unit);
+  return { l, w, qty, base, k, unit, sum, missing: base == null, labels, needs: lneeds(l, w, qty, M) };
+}
+function lneeds(l, w, qty, M) {
+  const rec = w.mat; if (!rec || !l.mat || l.mat.off || !(qty > 0)) return [];
+  const m = mat(l.mat.m) || mat(rec.m); if (!m || m.k !== KIND_OF[rec.t]) return [];
+  const s = S.settings, out = [];
+  if (m.k === 'panel') {
+    const len = nz(l.mat.len) || nz(m.len) || 3;
+    const step = (m.gap ? nz(m.fw) + nz(m.gap) : nz(m.w)) / 1000; if (!(step > 0)) return [];
+    const waste = rec.t === 'panel' ? wasteLay(l.mat.lay) : rec.t === 'deck' ? nz(rec.waste) : nz(s.wFloor);
+    out.push({ key: m.id + '@' + len, mid: m.id, len, amt: qty * (1 + waste / 100) / (step * len), net: qty, waste });
+    if (rec.t === 'panel') { const pitch = nz(l.mat.pitch) || nz(s.lath) || 0.5; const fid = l.mat.fix === 'c' ? 'kl100' : 'gv100'; out.push({ key: fid, mid: fid, amt: qty / step / pitch }); }
+  } else if (rec.t === 'lath') {
+    const pitch = nz(l.mat.pitch) || nz(rec.pitch) || nz(s.lath) || 0.5; out.push({ key: m.id, mid: m.id, amt: qty / pitch * 1.1, net: qty });
+  } else if (rec.t === 'joist') {
+    const pitch = nz(l.mat.pitch) || nz(rec.pitch) || 0.5, len = nz(m.len) || 3;
+    const amt = (l.src === 'floor' && M.L > 0 && M.W > 0) ? (up(M.W / pitch) + 1) * up(M.L / len) * len : qty / pitch * 1.1;
+    out.push({ key: m.id, mid: m.id, amt, net: qty });
+  } else if (rec.t === 'area') {
+    out.push({ key: m.id, mid: m.id, amt: qty * (nz(m.ov) || 1) * Math.max(1, nz(l.mat.layers) || 1), net: qty });
+  } else if (rec.t === 'sheet') { out.push({ key: m.id, mid: m.id, amt: qty * 1.1, net: qty });
+  } else if (rec.t === 'liquid') {
+    const coats = nz(l.mat.coats) || nz(rec.coats) || 1; out.push({ key: m.id, mid: m.id, amt: qty * nz(m.cons) * coats * (l.mat.rough ? (nz(s.rough) || 1.3) : 1), net: qty });
+  } else if (rec.t === 'mold') { out.push({ key: m.id, mid: m.id, amt: qty * 1.1, net: qty }); }
+  return out;
+}
+function purch(o, m, amt, len, ov) {
+  const s = S.settings; let q = null;
+  const P = ov && ov.p != null ? ov.p : (o && o.matP && o.matP[m.id] != null ? o.matP[m.id] : m.p);
+  switch (m.k) {
+    case 'panel': q = up(amt); break;
+    case 'bar': case 'mold': q = m.len > 0 ? up(amt / m.len) : null; break;
+    case 'sheet': case 'roll': q = m.area > 0 ? up(amt / m.area) : null; break;
+    case 'liquid': q = m.pack > 0 ? up(amt / m.pack) : null; break;
+    case 'fast': q = m.per > 0 ? up(amt / m.per) : null; break;
+  }
+  if (ov && ov.q != null) q = ov.q;
+  let cost = null, m2 = null;
+  if (m.k === 'panel' && q != null) { const bw = (s.basis === 'w' ? (m.gap ? m.fw : m.w) : m.fw) / 1000; m2 = q * (len || m.len || 3) * bw; }
+  if (q != null && P != null) cost = Math.round(m.k === 'panel' ? m2 * P : q * P);
+  return { q, u: buyU(m), cost, P, m2 };
+}
+const exAmt = e => e.days != null ? Math.round(nz(e.days) * nz(e.rate)) : e.km != null ? Math.round(nz(e.km) * nz(e.rate)) : nz(e.a);
+const exLabel = e => (e.n || 'Доп. расход') + (e.days != null ? ' (' + fq(e.days) + ' ' + plural(nz(e.days), 'день', 'дня', 'дней') + ' × ' + rub(e.rate) + ')' : e.km != null ? ' (' + fq(e.km) + ' км × ' + rub(e.rate) + ')' : '');
+const MORD = ['clad', 'floor', 'deck', 'bar', 'sheet', 'ins', 'film', 'fast', 'liq', 'mold', 'own'];
+function ocalc(o) {
+  const st = S.settings;
+  const rooms = o.rooms.map(r => { const M = metrics(r); const lines = r.lines.map(l => lcalc(l, M)); let sum = 0, grey = 0; for (const c of lines) { if (c.l.grey) grey += c.sum; else sum += c.sum; } return { r, M, lines, sum, grey }; });
+  const agg = new Map();
+  for (const R of rooms) for (const c of R.lines) { if (c.l.grey) continue; for (const n of c.needs) { const a = agg.get(n.key); if (a) { a.amt += n.amt; a.net += n.net || 0; } else agg.set(n.key, { key: n.key, mid: n.mid, len: n.len, amt: n.amt, net: n.net || 0, waste: n.waste }); } }
+  const mats = [];
+  for (const a of agg.values()) { const m = mat(a.mid); if (!m) continue; const ov = o.matOv[a.key] || null; mats.push(Object.assign({}, a, { m, ov, pc: purch(o, m, a.amt, a.len, ov), cust: !!(ov && ov.cust) })); }
+  mats.sort((x, y) => MORD.indexOf(x.m.c || 'own') - MORD.indexOf(y.m.c || 'own'));
+  for (const mm of o.manMats) mats.push({ key: 'man:' + mm.id, man: mm, m: null, cust: !!mm.cust, pc: { q: mm.q, u: mm.u || '', cost: (mm.q != null && mm.p != null) ? Math.round(mm.q * mm.p) : null, P: mm.p } });
+  let matSum = 0, matMissing = 0; for (const x of mats) { if (x.cust) continue; if (x.pc.cost == null) matMissing++; else matSum += x.pc.cost; }
+  let works = 0, grey = 0, workMissing = 0; for (const R of rooms) { works += R.sum; grey += R.grey; for (const c of R.lines) if (c.missing && !c.l.grey) workMissing++; }
+  const disc = Math.round(works * Math.min(100, nz(o.disc)) / 100), worksNet = works - disc;
+  const minO = nz(st.minOrder), minAdd = (minO > 0 && works > 0 && worksNet < minO) ? minO - worksNet : 0;
+  const extras = o.extras.map(e => ({ e, a: exAmt(e) })); const exSum = extras.reduce((s, x) => s + x.a, 0);
+  const raw = worksNet + minAdd + exSum + matSum, rd = nz(st.round), total = rd > 0 ? Math.round(raw / rd) * rd : raw;
+  const advAuto = Math.round(matSum * nz(st.pm) / 100 + (worksNet + minAdd + exSum) * nz(st.pw) / 100);
+  const adv = o.adv != null ? o.adv : advAuto, paid = o.pays.reduce((s, p) => s + nz(p.a), 0);
+  return { rooms, mats, matSum, matMissing, works, grey, workMissing, disc, worksNet, minAdd, extras, exSum, raw, total, roundD: total - raw, advAuto, adv, paid, rest: total - paid };
+}
+function calc() { const o = curObj(); if (!o) return null; if (!CC || CC.id !== o.id) CC = { id: o.id, c: ocalc(o) }; return CC.c; }
+const roomC = rid => { const c = calc(); return c ? c.rooms.find(R => R.r.id === rid) : null; };
+const lineC = (rid, lid) => { const R = roomC(rid); return R ? R.lines.find(x => x.l.id === lid) : null; };
+function addLine(o, r, code, src, extra) {
+  const w = work(code); if (!w) return null;
+  const ok = r.zone ? ['man'] : srcFor(w.u);
+  const s = src && ok.includes(src) ? src : (ok.includes(w.src) ? w.src : 'man');
+  const l = { id: uid(), code, n: w.n, u: w.u, src: s, q: (s === 'man' && ['шт', 'компл', 'рейс'].includes(w.u)) ? 1 : 0, p: w.p != null ? w.p : null, k: [], grey: false, note: '', mat: null };
+  if (w.mat) { l.mat = { m: (extra && extra.m && mat(extra.m)) ? extra.m : w.mat.m, len: null, lay: 's', fix: 'n', pitch: null, rough: false, layers: null, coats: null, off: false }; snapMat(o, l.mat.m); if (w.mat.t === 'panel') snapMat(o, 'gv100'); }
+  if (s === 'ceil' && applies(coef('ceil'), w)) l.k.push('ceil');
+  r.lines.push(l); return l;
+}
+const applySet = (o, r, set) => set.items.reduce((n, it) => n + (addLine(o, r, it[0], it[1], it[2]) ? 1 : 0), 0);
+
+/* ---------- нормализация и хранение ---------- */
+function normSettings(s) { const r = Object.assign({}, DEF, s || {}); for (const k of Object.keys(DEF)) if (typeof DEF[k] === 'number' && typeof r[k] !== 'number') r[k] = DEF[k]; return r; }
+function normCat(c) { const e = emptyCat(); c = c || {}; for (const k of Object.keys(e)) if (c[k] != null && typeof c[k] === typeof e[k]) e[k] = c[k]; return e; }
+function normRoom(r) {
+  r = Object.assign({ id: uid(), name: 'Помещение', zone: false, L: null, W: null, H: null, dep: null, ops: [], sur: [], lines: [] }, r || {});
+  ['ops', 'sur', 'lines'].forEach(k => { if (!Array.isArray(r[k])) r[k] = []; });
+  r.lines = r.lines.map(l => { l = Object.assign({ id: uid(), code: '', src: 'man', q: 0, p: null, k: [], grey: false, note: '', mat: null }, l); if (!Array.isArray(l.k)) l.k = []; return l; });
+  return r;
+}
+function normObj(o) {
+  const r = Object.assign({ id: uid(), name: '', client: '', phone: '', addr: '', num: 0, date: today(), status: 'смета', rooms: [], extras: [], disc: 0, adv: null, pays: [], matOv: {}, matP: {}, manMats: [], myDays: null, demo: false, upd: 0, created: Date.now() }, o || {});
+  r.rooms = (Array.isArray(r.rooms) ? r.rooms : []).map(normRoom);
+  ['extras', 'pays', 'manMats'].forEach(k => { if (!Array.isArray(r[k])) r[k] = []; });
+  ['matOv', 'matP'].forEach(k => { if (!r[k] || typeof r[k] !== 'object' || Array.isArray(r[k])) r[k] = {}; });
+  r.docs = Object.assign({ cdate: '', start: '', end: '', fixed: true, creq: '' }, (r.docs && typeof r.docs === 'object') ? r.docs : {});
+  return r;
+}
+function saveLocalNow() { try { localStorage.setItem(LS, JSON.stringify({ v: 1, settings: S.settings, cat: S.cat, objs: S.objs, dirty: DIRTY, deleted: DELETED, meta: META, rev: REV })); } catch (e) { /* хранилище браузера недоступно */ } }
+let lsT = null;
+const saveLocal = () => { clearTimeout(lsT); lsT = setTimeout(saveLocalNow, 250); };
+function loadLocal() {
+  try {
+    const t = localStorage.getItem(LS); if (!t) return false; const d = JSON.parse(t); if (!d || typeof d !== 'object') return false;
+    S.settings = normSettings(d.settings); S.cat = normCat(d.cat); S.objs = {};
+    for (const [id, o] of Object.entries(d.objs || {})) S.objs[id] = normObj(o);
+    DIRTY = d.dirty || {}; DELETED = d.deleted || {}; META = Object.assign({ synced: {}, demo: false }, d.meta || {}); REV = nz(d.rev);
+    return true;
+  } catch (e) { return false; }
+}
+function dirty(id) { DIRTY[id] = ++REV; saveLocal(); schedPush(); }
+function touchObj(o) { if (!o) return; o.upd = Date.now(); inval(); dirty('o_' + o.id); }
+function touchSet() { S.settings.upd = Date.now(); inval(); dirty('settings'); }
+function touchCat() { S.cat.upd = Date.now(); inval(); dirty('catalog'); }
+function makeDemo() {
+  const o = normObj({ name: 'Пример: комната в доме', client: 'Пример', num: 0, demo: true, upd: Date.now() });
+  const r = normRoom({ name: 'Комната', L: 4, W: 3, H: 2.5, dep: 0.2, ops: [{ id: uid(), t: 'w', w: 1.2, h: 1.4, n: 1 }, { id: uid(), t: 'd', w: 0.8, h: 2, n: 1 }] });
+  o.rooms.push(r); applySet(o, r, SETS[0]); S.objs[o.id] = o; META.demo = true; inval();
+}
+
+/* ---------- облако (база приложения, личная папка пользователя) ---------- */
+let DB = null, UIDV = null, DL = null, SYNC = 'start', pushing = false, pushT = null, backoff = 0;
+const SYNCT = { start: '', local: 'Сохраняется только в этом браузере', load: 'Загружаю сметы из облака…', slow: 'Облако не отвечает — работаю на устройстве', ok: 'Сохранено в облаке', phone: 'Сохраняется на этом телефоне', save: 'Сохраняю…', err: 'Нет связи — сохраню, когда появится' };
+const syncText = () => SYNCT[SYNC] || '';
+function setSync(s) { SYNC = s; document.querySelectorAll('[data-sync]').forEach(el => { el.textContent = syncText(); }); }
+function schedPush(ms) { if (!DB) return; clearTimeout(pushT); pushT = setTimeout(push, ms == null ? 1500 : ms); }
+function docBody(id) {
+  if (id === 'settings') return { kind: 'settings', upd: nz(S.settings.upd) || Date.now(), data: S.settings };
+  if (id === 'catalog') return { kind: 'catalog', upd: nz(S.cat.upd) || Date.now(), data: S.cat };
+  const o = S.objs[id.slice(2)]; return o ? { kind: 'obj', upd: nz(o.upd) || Date.now(), data: o } : null;
+}
+async function push() {
+  if (!DB || !UIDV || pushing) return;
+  const ids = Object.keys(DIRTY); if (!ids.length) { if (SYNC === 'save' || SYNC === 'err') setSync('ok'); return; }
+  pushing = true; setSync('save'); let fail = null;
+  for (const id of ids) {
+    const rv = DIRTY[id]; if (rv == null) continue;
+    const ref = DB.doc('data/users/' + UIDV + '/' + id); const body = (DELETED[id] ? null : docBody(id)) || { kind: 'del', upd: Date.now() };
+    try {
+      await ref.set(JSON.parse(JSON.stringify(body)));
+      if (DIRTY[id] === rv) { delete DIRTY[id]; if (body.kind === 'del') delete DELETED[id]; META.synced[id] = true; }
+    } catch (e) { fail = e || { code: 'unavailable' }; break; }
+  }
+  pushing = false; saveLocalNow();
+  if (fail) {
+    if (fail.code === 'revoked' || fail.code === 'not_granted' || fail.code === 'capability_disabled') { DB = null; setSync('local'); return; }
+    if (fail.code === 'quota_exceeded') toast('Облако заполнено — удалите старые сметы');
+    else if (fail.code === 'invalid_argument') toast('Смета слишком большая для облака — разделите её');
+    setSync('err'); backoff = Math.min(backoff ? backoff * 3 : 5000, 120000); clearTimeout(pushT); pushT = setTimeout(push, backoff);
+  } else { backoff = 0; if (Object.keys(DIRTY).length) schedPush(400); else setSync('ok'); }
+}
+function mergeRemote(docs) {
+  let remoteObjs = 0; const seen = new Set();
+  for (const d of docs) {
+    const id = d.id, body = d.data(); if (!body) continue; seen.add(id); const ru = nz(body.upd);
+    if (body.kind === 'del') { const lo = S.objs[id.slice(2)]; if (lo && !(DIRTY[id] && nz(lo.upd) > ru)) { delete S.objs[id.slice(2)]; delete DIRTY[id]; } META.synced[id] = true; continue; }
+    if (!body.data) continue;
+    if (id === 'settings') { if (!(DIRTY.settings && nz(S.settings.upd) >= ru)) { S.settings = normSettings(body.data); delete DIRTY.settings; } }
+    else if (id === 'catalog') { if (!(DIRTY.catalog && nz(S.cat.upd) >= ru)) { S.cat = normCat(body.data); delete DIRTY.catalog; } }
+    else if (id.indexOf('o_') === 0) {
+      remoteObjs++; if (DELETED[id]) continue;
+      const lo = S.objs[id.slice(2)]; if (lo && DIRTY[id] && nz(lo.upd) >= ru) continue;
+      S.objs[id.slice(2)] = normObj(body.data); delete DIRTY[id];
+    }
+    META.synced[id] = true;
+  }
+  for (const oid of Object.keys(S.objs)) {
+    const id = 'o_' + oid; if (seen.has(id) || DIRTY[id]) continue; const o = S.objs[oid];
+    if (o.demo && !META.synced[id]) { if (remoteObjs > 0) delete S.objs[oid]; continue; }
+    DIRTY[id] = ++REV; // в облаке нет — отправим; без пометки об удалении локальное не удаляем
+  }
+  if (!seen.has('settings') && nz(S.settings.upd) > 0 && !DIRTY.settings) DIRTY.settings = ++REV;
+  if (!seen.has('catalog') && nz(S.cat.upd) > 0 && !DIRTY.catalog) DIRTY.catalog = ++REV;
+  if (V.obj && !S.objs[V.obj]) { V.view = 'list'; V.obj = null; V.room = null; }
+  inval(); saveLocalNow();
+}
+async function cloudLoad(tries) {
+  let done = false; const t = setTimeout(() => { if (!done) setSync('slow'); }, 10000);
+  try { const snap = await DB.collection('data/users/' + UIDV).get(); done = true; clearTimeout(t); mergeRemote(snap.docs); setSync(Object.keys(DIRTY).length ? 'save' : 'ok'); render(); if (SH) renderSheet(); push(); }
+  catch (e) { done = true; clearTimeout(t); if (e && (e.code === 'revoked' || e.code === 'not_granted')) { DB = null; setSync('local'); return; } setSync('err'); if (tries < 3) setTimeout(() => cloudLoad(tries + 1), 20000); }
+}
+async function cloudInit() {
+  const use = window.claude.use.bind(window.claude);
+  use('downloads').then(d => { DL = d || null; if (DL) render(); }).catch(() => {});
+  setSync('load'); let db = null, user = null, id = null;
+  try { const r = await Promise.all([use('db'), use('user')]); db = r[0]; user = r[1]; } catch (e) { /* нет доступа */ }
+  try { id = user ? await user.id() : null; } catch (e) { id = null; }
+  if (!db || !id) { setSync('local'); return; }
+  DB = db; UIDV = id; cloudLoad(0);
+}
+/* ---------- интерфейс: помощники ---------- */
+const IC = {
+  back: '<path d="M15 5l-7 7 7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', chev: '<path d="M9 6l6 6-6 6"/>',
+  dots: '<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  objs: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 11h7M8.5 15h5"/>', book: '<path d="M5 4.5h9a3 3 0 013 3V20H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h9"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>', trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>', file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'
+};
+const ic = (n, cls) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${IC[n]}</svg>`;
+let BV = {}, BS = {}, OV = {}, OS = {}, CB = BV, CO = OV, KC = 0;
+const bk = (map, set, opt) => { const k = 'k' + (++KC); map[k] = Object.assign({ set }, opt || {}); return k; };
+function numIn(val, set, opt) { opt = opt || {}; const k = bk(CB, set, Object.assign({ num: true }, opt)); return `<span class="u"><input class="in tn" inputmode="decimal" autocomplete="off" data-b="${k}" value="${esc(fin(val))}" placeholder="${esc(opt.ph == null ? '' : opt.ph)}"${opt.id ? ` id="${opt.id}"` : ''}${opt.al ? ` aria-label="${esc(opt.al)}"` : ''}>${opt.u ? `<i>${esc(opt.u)}</i>` : ''}</span>`; }
+function txtIn(val, set, opt) { opt = opt || {}; const k = bk(CB, set, opt); return `<input class="in" data-b="${k}" value="${esc(val)}" placeholder="${esc(opt.ph || '')}" type="${opt.type || 'text'}" autocomplete="off"${opt.id ? ` id="${opt.id}"` : ''}${opt.al ? ` aria-label="${esc(opt.al)}"` : ''}>`; }
+function selIn(opts, val, set, opt) { opt = opt || {}; const k = bk(CB, set, opt); return `<select class="in" data-b="${k}"${opt.id ? ` id="${opt.id}"` : ''}${opt.al ? ` aria-label="${esc(opt.al)}"` : ''}>${opts.map(([v, n]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }
+function chk(label, val, set, opt) { const k = bk(CB, set, opt); return `<label class="sw"><input type="checkbox" data-b="${k}"${val ? ' checked' : ''}><span>${esc(label)}</span></label>`; }
+function out(fn, cls) { const k = 'o' + (++KC); CO[k] = fn; let v = ''; try { v = fn(); } catch (e) { v = ''; } return `<span data-o="${k}"${cls ? ` class="${cls}"` : ''}>${esc(v)}</span>`; }
+const dateIn = (val, set, id) => `<input class="in" type="date" id="${id}" data-b="${bk(CB, set)}" value="${esc(val || '')}">`;
+const fld = (label, inner) => `<label class="f"><span>${esc(label)}</span>${inner}</label>`;
+const kv = (n, v) => `<div class="kv"><span>${esc(n)}</span><b>${v}</b></div>`;
+function bar(o) { return `<div class="bar">${o.back ? `<button class="ib" data-a="${o.back}" aria-label="Назад">${ic('back')}</button>` : ''}<h1${o.h1a ? ` role="button" tabindex="0" data-a="${o.h1a}"` : ''}>${esc(o.title)}${o.sub != null ? `<span class="sub">${o.sub}</span>` : ''}</h1>${o.right || ''}</div>`; }
+const topWrap = (b, tabs) => `<header class="top">${b}${tabs ? `<div class="tabs">${tabs}</div>` : ''}</header>`;
+const segTabs = (list, cur, act) => `<div class="seg" role="tablist">${list.map(([k, n]) => `<button role="tab" aria-selected="${cur === k}" class="${cur === k ? 'on' : ''}" data-a="${act}" data-id="${k}">${esc(n)}</button>`).join('')}</div>`;
+const nav = cur => `<nav class="nav">${[['list', 'Сметы', 'objs'], ['cat', 'Справочник', 'book'], ['set', 'Настройки', 'sliders']].map(([k, n, i]) => `<button class="${cur === k ? 'on' : ''}" data-a="nav" data-id="${k}">${ic(i)}<span>${n}</span></button>`).join('')}</nav>`;
+const head = (title, sub) => `<div class="shead"><div class="sp"><h3>${esc(title)}</h3>${sub ? `<div class="mute small">${esc(sub)}</div>` : ''}</div><button class="ib" data-a="closeSheet" aria-label="Закрыть">${ic('x')}</button></div>`;
+const stCls = s => s === 'в работе' ? 'w' : s === 'закрыт' ? 'c' : '';
+const dimsTxt = r => (r.L && r.W) ? ' (' + fq(r.L) + ' × ' + fq(r.W) + (r.H ? ' × ' + fq(r.H) : '') + ' м)' : '';
+const tapeBar = () => `<button class="tape" data-a="tapeTap" aria-label="Открыть итог"><span class="in2"><span class="sp"><span class="lbl">Итого по смете</span><span class="d2">${out(() => { const c = calc(); return c ? 'работы ' + grp(String(Math.round(c.worksNet + c.minAdd))) + ' · материалы ' + grp(String(Math.round(c.matSum))) : ''; })}</span></span><span class="big tn">${out(() => { const c = calc(); return c ? rub(c.total) : ''; })}</span></span></button>`;
+
+/* ---------- экраны ---------- */
+const VIEWS = {};
+VIEWS.list = () => {
+  const n = Object.keys(S.objs).length;
+  return topWrap(bar({ title: 'Сметы', sub: `<span data-sync>${esc(syncText())}</span>` })) + `<main>${PWA && INSTALL && !isStandalone() ? '<div class="note row"><span class="sp">Поставьте приложение значком на телефон</span><button class="btn s y" data-a="install">Установить</button></div>' : ''}${n > 3 ? `<div class="srch">${ic('search')}${txtIn(V.q, v => { V.q = v || ''; const el = $('#olist'); if (el) el.innerHTML = olistHtml(); }, { doc: 'none', ph: 'Поиск по объектам и заказчикам', id: 'oq', al: 'Поиск' })}</div>` : ''}<div id="olist">${olistHtml()}</div></main><button class="btn y fab" data-a="newObj">${ic('plus')} Новый объект</button>${nav('list')}`;
+};
+function olistHtml() {
+  const all = Object.values(S.objs).sort((a, b) => nz(b.upd) - nz(a.upd)), q = (V.q || '').trim().toLowerCase();
+  if (!all.length) return `<div class="empty"><div class="big">Пока ни одной сметы</div><p class="mute">Нажмите «Новый объект», введите размеры помещения и выберите работы — стоимость посчитается сразу.</p></div>`;
+  const fl = q ? all.filter(o => [o.name, o.client, o.addr, o.phone].join(' ').toLowerCase().includes(q)) : all;
+  if (!fl.length) return '<p class="mute">Ничего не нашлось.</p>';
+  return `<div class="list">${fl.map(o => { const c = ocalc(o); return `<div class="item" role="button" tabindex="0" data-a="openObj" data-id="${esc(o.id)}"><div class="sp"><div class="t">${esc(o.name || 'Без названия')}</div><div class="d">${esc([o.client, o.addr].filter(Boolean).join(' · ') || 'Заказчик не указан')}</div><div class="d">${o.num ? '№ ' + esc(o.num) + ' · ' : ''}${esc(fdate(o.date))} · <span class="st ${stCls(o.status)}">${esc(o.status)}</span></div></div><div class="sum">${esc(rub(c.total))}</div></div>`; }).join('')}</div>`;
+}
+VIEWS.obj = () => {
+  const o = curObj(); if (!o) { V.view = 'list'; return VIEWS.list(); }
+  return topWrap(bar({ back: 'toList', title: o.name || 'Без названия', sub: esc([o.client, o.num ? '№ ' + o.num : '', o.status].filter(Boolean).join(' · ')), h1a: 'objInfo', right: `<button class="ib" data-a="objMenu" aria-label="Меню объекта">${ic('dots')}</button>` }), segTabs([['rooms', 'Помещения'], ['mats', 'Материалы'], ['sum', 'Итог']], V.tab, 'tab'))
+    + `<main>${o.demo ? '<div class="note">Это пример: посмотрите, как всё считается. Меняйте что угодно или удалите его через меню «⋯».</div>' : ''}${V.tab === 'mats' ? matsTab(o) : V.tab === 'sum' ? sumTab(o) : roomsTab(o)}</main>${tapeBar()}`;
+};
+function roomsTab(o) {
+  const c = calc();
+  const cards = c.rooms.map(R => { const r = R.r, miss = R.lines.some(x => x.missing && !x.l.grey); const dims = r.zone ? 'без размеров — объёмы вручную' : (r.L && r.W ? fq(r.L) + ' × ' + fq(r.W) + (r.H ? ' × ' + fq(r.H) : '') + ' м · стены ' + fq(R.M.walls) + ' м²' : 'размеры не введены'); return `<div class="item" role="button" tabindex="0" data-a="openRoom" data-id="${esc(r.id)}"><div class="sp"><div class="t">${esc(r.name || 'Помещение')}</div><div class="d">${esc(dims)}</div><div class="d">${R.lines.length ? R.lines.length + ' ' + plural(R.lines.length, 'работа', 'работы', 'работ') : 'Работ пока нет'}${miss ? ' · <span class="flag">есть работы без цены</span>' : ''}</div></div><div class="sum">${esc(rub(R.sum))}</div>${ic('chev', 'chev')}</div>`; }).join('');
+  return `<div class="list">${cards || '<p class="mute">Добавьте помещение: комнату, парилку, террасу, фасад.</p>'}</div><div class="btns"><button class="btn y" data-a="addRoom">${ic('plus')} Помещение</button><button class="btn" data-a="addZone">${ic('plus')} Без размеров</button></div>`;
+}
+VIEWS.room = () => {
+  const o = curObj(), r = curRoom(); if (!o || !r) { V.view = o ? 'obj' : 'list'; return VIEWS[V.view](); }
+  const R = roomC(r.id);
+  return topWrap(bar({ back: 'toObj', title: r.name || 'Помещение', sub: esc(o.name || ''), h1a: 'renameRoom', right: `<button class="ib" data-a="roomMenu" aria-label="Меню помещения">${ic('dots')}</button>` }))
+    + `<main>${r.zone ? '' : measureCard(r)}<section class="card"><div class="row"><h2 class="sp">Работы</h2><span class="sum">${out(() => { const y = roomC(r.id); return y ? rub(y.sum) : ''; })}</span></div>${R.lines.map(x => lineCard(r.id, x)).join('') || '<p class="mute">Добавьте работы по одной или готовым набором.</p>'}<div class="btns"><button class="btn y" data-a="pickWork">${ic('plus')} Работа</button><button class="btn" data-a="pickSet">${ic('plus')} Набор работ</button></div></section></main>${tapeBar()}`;
+};
+function measureCard(r) {
+  const dim = f => v => { r[f] = v == null ? null : Math.max(0, v); };
+  const hasW = r.ops.some(x => x.t === 'w');
+  return `<section class="card"><h2>Замеры</h2><div class="g3">${fld('Длина', numIn(r.L, dim('L'), { u: 'м', ph: '0', id: 'rL' }))}${fld('Ширина', numIn(r.W, dim('W'), { u: 'м', ph: '0', id: 'rW' }))}${fld('Высота', numIn(r.H, dim('H'), { u: 'м', ph: '0', id: 'rH' }))}</div>
+<div class="fig" data-sketch="${esc(r.id)}"><svg role="img" aria-label="План помещения"></svg></div>
+${r.ops.map(op => opRow(op)).join('')}${r.sur.map(s => surRow(s)).join('')}
+${hasW ? `<div class="g2">${fld('Глубина откоса', numIn(r.dep, v => { r.dep = v == null ? null : Math.max(0, v); }, { u: 'м', ph: '0,2', id: 'rDep' }))}</div>` : ''}
+<div class="chips"><button class="chip" data-a="addOp" data-id="w">+ Окно</button><button class="chip" data-a="addOp" data-id="d">+ Дверь</button><button class="chip" data-a="addSur" data-id="tri">+ Фронтон</button><button class="chip" data-a="addSur" data-id="slope">+ Скат</button><button class="chip" data-a="addSur" data-id="area">+ Площадь</button><button class="chip" data-a="addSur" data-id="len">+ Длина</button></div>
+<div class="mx">${metricRows(r)}</div></section>`;
+}
+function opRow(op) {
+  const nm = op.t === 'd' ? 'Дверь' : 'Окно';
+  return `<div class="op"><div class="opl">${nm}: ширина × высота, количество</div><div class="opi">${numIn(op.w, v => { op.w = v; }, { ph: 'ш', u: 'м', al: nm + ', ширина' })}<span class="x">×</span>${numIn(op.h, v => { op.h = v; }, { ph: 'в', u: 'м', al: nm + ', высота' })}${numIn(op.n, v => { op.n = v == null ? 1 : Math.max(0, Math.round(v)); }, { ph: '1', u: 'шт', al: 'Количество' })}<button class="ib" data-a="delOp" data-id="${esc(op.id)}" aria-label="Удалить">${ic('x')}</button></div></div>`;
+}
+function surRow(s) {
+  const del = `<button class="ib" data-a="delSur" data-id="${esc(s.id)}" aria-label="Удалить">${ic('x')}</button>`;
+  const N = (f, ph, al, u) => numIn(s[f], v => { s[f] = v == null ? null : Math.max(0, v); }, { ph, u: u || 'м', al });
+  if (s.t === 'tri') return `<div class="op"><div class="opl">Фронтон-треугольник: основание × высота <button class="lnk" data-a="surType" data-id="${esc(s.id)}">сделать трапецией</button></div><div class="opi s2">${N('a', 'основание', 'Основание фронтона')}${N('h', 'высота', 'Высота фронтона')}${del}</div></div>`;
+  if (s.t === 'trap') return `<div class="op"><div class="opl">Фронтон-трапеция: низ, верх, высота <button class="lnk" data-a="surType" data-id="${esc(s.id)}">сделать треугольником</button></div><div class="opi s3">${N('a', 'низ', 'Нижняя сторона')}${N('b', 'верх', 'Верхняя сторона')}${N('h', 'высота', 'Высота')}${del}</div></div>`;
+  if (s.t === 'slope') return `<div class="op"><div class="opl">Скат: длина по коньку × длина ската</div><div class="opi s2">${N('a', 'по коньку', 'Длина по коньку')}${N('b', 'ската', 'Длина ската')}${del}</div></div>`;
+  if (s.t === 'area') return `<div class="op"><div class="opl">Доп. площадь</div><div class="opi s1">${N('a', '0', 'Площадь', 'м²')}${del}</div></div>`;
+  return `<div class="op"><div class="opl">Доп. длина (карниз, откос, шов…)</div><div class="opi s1">${N('a', '0', 'Длина', 'м')}${del}</div></div>`;
+}
+function metricRows(r) {
+  const M = () => { const y = roomC(r.id); return y ? y.M : metrics(r); };
+  const row = (n, f, u) => `<div><span>${n}</span><b>${out(() => fq(M()[f]) + ' ' + u)}</b></div>`;
+  let h = row('Стены', 'walls', 'м²') + row('Потолок, пол', 'ceil', 'м²') + row('Стены + потолок', 'wc', 'м²') + row('Периметр пола', 'pf', 'м') + row('Периметр потолка', 'pc', 'м');
+  if (r.ops.some(o => o.t === 'w')) h += row('Откосы', 'rv', 'м');
+  if (r.sur.some(s => s.t === 'tri' || s.t === 'trap')) h += row('Фронтоны', 'gab', 'м²');
+  if (r.sur.some(s => s.t === 'slope')) h += row('Скаты', 'slope', 'м²');
+  if (r.sur.some(s => s.t === 'area')) h += row('Доп. площадь', 'xa', 'м²');
+  if (r.sur.some(s => s.t === 'len')) h += row('Доп. длина', 'xl', 'м');
+  return h;
+}
+function lineCard(rid, x) {
+  const l = x.l, w = x.w, Y = () => lineC(rid, l.id);
+  return `<div class="ln${l.grey ? ' grey' : ''}" role="button" tabindex="0" data-a="editLine" data-id="${esc(l.id)}"><div class="nm">${esc(w.n)} ${out(() => { const y = Y(); return y && y.labels.length ? '(' + y.labels.map(lcf).join(', ') + ')' : ''; }, 'kk')}</div><div class="cl"><span class="q tn">${out(() => { const y = Y(); if (!y) return ''; return fq(y.qty) + ' ' + w.u + (l.src === 'man' ? '' : ' · ' + lcf(SRC[l.src][0])) + ' × ' + (y.unit == null ? 'цена?' : rub(y.unit)); })}</span><b class="sum">${l.grey ? '<span class="kk">вне итога </span>' : ''}${out(() => { const y = Y(); return y ? rub(y.sum) : ''; })}</b></div>${x.missing ? '<div><span class="flag">укажите цену</span></div>' : ''}${l.note ? `<div class="kk">${esc(l.note)}</div>` : ''}</div>`;
+}
+function matInfo(x) {
+  if (x.man) return { need: '', buy: fq(x.man.q) + ' ' + (x.man.u || '') };
+  const m = x.m, pc = x.pc; let need = '', buy = '';
+  switch (m.k) {
+    case 'panel': need = fq(x.net) + ' м² + запас ' + fq(x.waste) + ' %'; buy = pc.q != null ? pc.q + ' шт по ' + fq(x.len) + ' м ≈ ' + fq(pc.m2, 1) + ' м²' : ''; break;
+    case 'bar': case 'mold': need = fq(x.amt, 1) + ' пог. м'; buy = pc.q != null ? pc.q + ' шт по ' + fq(m.len) + ' м' : 'укажите длину'; break;
+    case 'sheet': need = fq(x.amt, 1) + ' м² с запасом'; buy = pc.q != null ? pc.q + ' лист.' : 'укажите площадь листа'; break;
+    case 'roll': need = fq(x.amt, 1) + ' м²'; buy = pc.q != null ? pc.q + (m.u === 'упак' ? ' упак.' : ' рул.') + ' по ' + fq(m.area) + ' м²' : 'укажите площадь ' + (m.u === 'упак' ? 'упаковки' : 'рулона'); break;
+    case 'liquid': need = fq(x.amt, 1) + ' ' + (m.cu || 'л'); buy = pc.q != null ? pc.q + ' упак. по ' + fq(m.pack) + ' ' + (m.cu || 'л') : 'укажите фасовку'; break;
+    case 'fast': need = fq(x.amt, 0) + ' шт'; buy = pc.q != null ? pc.q + ' упак. по ' + m.per + ' шт' : ''; break;
+  }
+  if (x.ov && x.ov.q != null) buy = fq(x.ov.q) + ' ' + pc.u + ' (вручную)';
+  return { need, buy };
+}
+const matName = x => x.man ? (x.man.n || 'Материал') : x.m.n + (x.m.k === 'panel' && x.len && x.len !== x.m.len ? ', длина ' + fq(x.len) + ' м' : '');
+function matsTab(o) {
+  const c = calc();
+  const rows = c.mats.map(x => { const inf = matInfo(x), cost = x.cust ? '—' : x.pc.cost == null ? '<span class="flag">цена?</span>' : esc(rub(x.pc.cost)); return x.man
+    ? `<div class="mr${x.cust ? ' cust' : ''}" role="button" tabindex="0" data-a="editManMat" data-id="${esc(x.man.id)}"><div class="sp"><div class="t">${esc(matName(x))}</div><div class="d"><b>к закупке: ${esc(inf.buy)}</b></div>${x.cust ? '<div class="d">материал заказчика</div>' : ''}</div><div class="sum">${cost}</div></div>`
+    : `<div class="mr${x.cust ? ' cust' : ''}" role="button" tabindex="0" data-a="editMat" data-id="${esc(x.key)}"><div class="sp"><div class="t">${esc(matName(x))}</div><div class="d">нужно ${esc(inf.need)}</div><div class="d"><b>к закупке: ${esc(inf.buy)}</b></div>${x.cust ? '<div class="d">материал заказчика</div>' : ''}</div><div class="sum">${cost}</div></div>`; }).join('');
+  return `${c.matMissing ? `<div class="note">${c.matMissing} ${plural(c.matMissing, 'позиция', 'позиции', 'позиций')} без цены — не вошли в сумму. Нажмите на строку и укажите цену: она сохранится и для следующих смет.</div>` : ''}<section class="card"><div class="row"><h2 class="sp">Материалы</h2><span class="sum">${esc(rub(c.matSum))}</span></div>${rows || '<p class="mute">Материалы появятся, когда вы добавите работы с материалом: обшивку, обрешётку, утеплитель, полы, покрытия.</p>'}<button class="btn w" data-a="addManMat">${ic('plus')} Свой материал</button></section><p class="mute small">Доски считаются по рабочей ширине с запасом на подрезку, цена за м² — по ${S.settings.basis === 'w' ? 'рабочей' : 'полной'} ширине. Сечения лаг и балок — по расчёту конструктора. Стартовые цены — из открытых источников на ноябрь 2026, проверьте.</p>`;
+}
+function sumTab(o) {
+  const C = () => calc(), s = S.settings;
+  const exRows = o.extras.map(e => (e.km != null || e.days != null)
+    ? `<div class="exr km"><div class="full">${txtIn(e.n, v => { e.n = v; }, { al: 'Название расхода' })}</div>${e.days != null ? numIn(e.days, v => { e.days = v == null ? 0 : Math.max(0, v); }, { u: 'дн.', ph: '0', al: 'Дней' }) : numIn(e.km, v => { e.km = v == null ? 0 : Math.max(0, v); }, { u: 'км', ph: '0', al: 'Километров' })}${numIn(e.rate, v => { e.rate = v == null ? 0 : Math.max(0, v); }, { u: e.days != null ? '₽/день' : '₽/км', ph: '0', al: e.days != null ? 'Рублей в день' : 'Рублей за километр' })}<button class="ib" data-a="delEx" data-id="${esc(e.id)}" aria-label="Удалить">${ic('x')}</button><div class="full small mute">= ${out(() => rub(exAmt(e)))}</div></div>`
+    : `<div class="exr">${txtIn(e.n, v => { e.n = v; }, { al: 'Название расхода' })}${numIn(e.a, v => { e.a = v == null ? null : Math.max(0, v); }, { u: '₽', ph: '0', al: 'Сумма' })}<button class="ib" data-a="delEx" data-id="${esc(e.id)}" aria-label="Удалить">${ic('x')}</button></div>`).join('');
+  const pays = o.pays.map(p => `<div class="pr"><input class="in" type="date" aria-label="Дата оплаты" data-b="${bk(CB, v => { p.d = v || today(); })}" value="${esc(p.d)}">${numIn(p.a, v => { p.a = v == null ? 0 : v; }, { u: '₽', al: 'Сумма оплаты' })}<button class="ib" data-a="delPay" data-id="${esc(p.id)}" aria-label="Удалить">${ic('x')}</button><div class="full">${txtIn(p.c, v => { p.c = v; }, { ph: 'Комментарий: аванс, за этап…', al: 'Комментарий' })}</div></div>`).join('');
+  const c0 = C();
+  return `<section class="card tot"><div class="lbl">Итого по смете</div><div class="big xl tn">${out(() => rub(C().total))}</div>
+${kv('Работы', out(() => rub(C().works)))}${o.disc ? kv('Скидка на работы', out(() => '−' + rub(C().disc))) : ''}${nz(s.minOrder) > 0 ? kv('Доплата до минимального заказа', out(() => rub(C().minAdd))) : ''}${o.extras.length ? kv('Доп. расходы', out(() => rub(C().exSum))) : ''}${kv('Материалы', out(() => rub(C().matSum) + (C().matMissing ? ' *' : '')))}${nz(s.round) > 0 ? kv('Округление', out(() => (C().roundD > 0 ? '+' : '') + rub(C().roundD))) : ''}
+${c0.matMissing ? `<p class="small mute">* без ${c0.matMissing} ${plural(c0.matMissing, 'позиции', 'позиций', 'позиций')} материалов без цены</p>` : ''}${c0.workMissing ? `<p class="small"><span class="flag">${c0.workMissing} ${plural(c0.workMissing, 'работа', 'работы', 'работ')} без цены</span></p>` : ''}${c0.grey ? `<p class="small mute">Дополнительно, по желанию (не входит в итог): ${esc(rub(c0.grey))}</p>` : ''}</section>
+<section class="card"><h2>Заказчику</h2><div class="btns">${DL ? `<button class="btn y" data-a="pdf">${ic('file')} PDF</button>` : ''}<button class="btn${DL ? '' : ' y'}" data-a="copyTxt">${ic('copy')} Текст</button><button class="btn" data-a="preview">${ic('eye')} Посмотреть</button></div><p class="small mute">Себестоимость и режим «Себе» в смету заказчику не попадают.</p></section>
+<section class="card"><h2>Документы</h2><div class="g2">${fld('Дата договора', dateIn(o.docs.cdate, v => { o.docs.cdate = v || ''; }, 'dC'))}${fld('Начало работ', dateIn(o.docs.start, v => { o.docs.start = v || ''; }, 'dS'))}${fld('Окончание работ', dateIn(o.docs.end, v => { o.docs.end = v || ''; }, 'dE'))}</div><h4>Цена по смете</h4><div class="seg">${[[1, 'Твёрдая'], [0, 'Приблизительная']].map(([v, n]) => `<button class="${(o.docs.fixed ? 1 : 0) === v ? 'on' : ''}" data-a="docFixed" data-id="${v}">${n}</button>`).join('')}</div><div style="margin-top:12px">${fld('Паспорт или реквизиты заказчика', txtIn(o.docs.creq, v => { o.docs.creq = v; }, { id: 'dReq', ph: 'Необязательно: паспорт, адрес регистрации' }))}</div><div class="btns"><button class="btn y" data-a="docContract">${ic('file')} Договор</button><button class="btn" data-a="docAct">${ic('file')} Акт</button><button class="btn" data-a="docReceipt">${ic('file')} Расписка</button></div><p class="small mute">Шаблоны общего вида: перед подписанием прочитайте и при необходимости покажите юристу. Ваши реквизиты и город — в «Настройках».</p></section>
+<section class="card"><h2>Доп. расходы и скидка</h2>${exRows}<div class="chips">${EXP.map(x => `<button class="chip" data-a="addEx" data-id="${x.k}">+ ${esc(x.n)}</button>`).join('')}</div><div class="g2" style="margin-top:12px">${fld('Скидка на работы', numIn(o.disc, v => { o.disc = v == null ? 0 : Math.min(100, Math.max(0, v)); }, { u: '%', ph: '0', re: true, id: 'oDisc' }))}</div></section>
+<section class="card"><h2>Аванс и оплаты</h2>${kv('Аванс по правилу', out(() => rub(C().advAuto)))}<p class="small mute">материалы ${esc(fq(s.pm))} % + работы и доп. расходы ${esc(fq(s.pw))} %</p>${fld('Аванс в смете (если нужен другой)', numIn(o.adv, v => { o.adv = v; }, { u: '₽', ph: fin(c0.advAuto), id: 'oAdv' }))}${pays}<button class="btn w" data-a="addPay">${ic('plus')} Оплата</button>${kv('Оплачено', out(() => rub(C().paid)))}${kv('Остаток', out(() => rub(C().rest)))}</section>
+<section class="card me"><button class="mehead" data-a="toggleMe" aria-expanded="${V.me}"><h2>Себе</h2><span class="mute small sp">заказчик не увидит</span><span aria-hidden="true">${V.me ? '▴' : '▾'}</span></button>${V.me ? `<p>${out(() => { const c = C(), b = c.worksNet + c.minAdd, d = nz(s.dayRate) > 0 ? b / s.dayRate : 0; return 'Работы на ' + rub(b) + ' — это ≈ ' + fq(d, 1) + ' ' + plural(Math.round(d), 'день', 'дня', 'дней') + ' по ставке ' + rub(s.dayRate) + ' в день.'; })}</p>${fld('Дней по моей оценке', numIn(o.myDays, v => { o.myDays = v; }, { u: 'дн.', ph: '0', id: 'oDays' }))}<p class="big tn" style="font-size:30px;margin:4px 0">${out(() => { const c = C(); return nz(o.myDays) > 0 ? rub((c.worksNet + c.minAdd) / o.myDays) + ' в день' : '—'; })}</p><p class="small mute">Материалы сюда не входят. Ставку меняйте в «Настройках».</p>` : ''}</section>`;
+}
+/* ---------- справочник и настройки ---------- */
+VIEWS.cat = () => topWrap(bar({ title: 'Справочник', sub: 'Цены СПб и ЛО на ноябрь 2026 — проверьте под себя' }), segTabs([['works', 'Работы'], ['mats', 'Материалы'], ['coefs', 'Коэфф.'], ['sets', 'Наборы']], V.ctab, 'ctab'))
+  + `<main>${V.ctab === 'mats' ? catMats() : V.ctab === 'coefs' ? catCoefs() : V.ctab === 'sets' ? catSets() : catWorks()}<button class="btn w" data-a="resetCat" style="margin-top:28px">Сбросить цены и коэффициенты к исходным</button></main>${nav('cat')}`;
+function catWorks() { return `<div class="srch">${ic('search')}${txtIn(V.cq, v => { V.cq = v || ''; const el = $('#cwl'); if (el) el.innerHTML = cwlHtml(); }, { doc: 'none', ph: 'Поиск работы', id: 'cq', al: 'Поиск работы' })}</div><p class="small mute">Цена здесь — для новых смет. Нажмите на название, чтобы добавить в избранное или скрыть.</p><div id="cwl">${cwlHtml()}</div><button class="btn w" data-a="newWork">${ic('plus')} Своя работа</button>`; }
+function cwlHtml() {
+  const q = (V.cq || '').trim().toLowerCase(), ws = allWorks().filter(w => !q || (w.n + ' ' + w.code).toLowerCase().includes(q));
+  const h = GR.map(([g, n]) => { const gs = ws.filter(w => w.g === g); return gs.length ? `<div class="gh">${esc(n)}</div>` + gs.map(w => `<div class="cr${w.hide ? ' hid' : ''}"><button class="crn" data-a="editWork" data-id="${esc(w.code)}"><span class="t">${w.fav ? '★ ' : ''}${esc(w.n)}</span><span class="d">${w.custom ? 'своя' : esc(w.code)} · ${esc(w.u)}${w.r ? ' · рынок ' + esc(w.r) : ''}${w.hide ? ' · скрыта' : ''}</span></button><div class="crp">${numIn(w.p, v => setWorkPrice(w.code, v), { doc: 'cat', u: '₽', ph: '—', al: 'Цена: ' + w.n })}</div></div>`).join('') : ''; }).join('');
+  return h || '<p class="mute">Ничего не нашлось.</p>';
+}
+function matParams(m) { switch (m.k) { case 'panel': return 'раб. ' + fq(m.w) + ' мм, полная ' + fq(m.fw) + (m.gap ? ', зазор ' + fq(m.gap) : '') + ', ' + fq(m.len) + ' м'; case 'bar': case 'mold': return (m.len ? fq(m.len) : '?') + ' м'; case 'sheet': return fq(m.area) + ' м²/лист'; case 'roll': return (m.area ? fq(m.area) : '?') + ' м²/' + (m.u || 'рулон'); case 'liquid': return fq(m.cons, 3) + ' ' + m.cu + '/м² за слой, фасовка ' + (m.pack ? fq(m.pack) + ' ' + m.cu : '?'); case 'fast': return m.per + ' шт/упак'; } return ''; }
+function catMats() {
+  const ms = allMats();
+  return Object.keys(CATN).map(cat => { const gs = ms.filter(m => (m.c || 'own') === cat); return gs.length ? `<div class="gh">${esc(CATN[cat])}</div>` + gs.map(m => `<div class="cr"><button class="crn" data-a="editMatCat" data-id="${esc(m.id)}"><span class="t">${esc(m.n)}</span><span class="d">${esc(matParams(m))} · ${esc(pu(m))}${m.chk ? ' · ' + esc(m.chk) : ''}</span></button><div class="crp">${numIn(m.p, v => setMatPrice(m.id, v), { doc: 'cat', u: '₽', ph: '—', al: 'Цена: ' + m.n })}</div></div>`).join('') : ''; }).join('') + `<button class="btn w" data-a="newMat">${ic('plus')} Свой материал</button>`;
+}
+function coefWhere(c) { if (c.lay) return 'переключатель раскладки в обшивке'; if (c.fix) return 'переключатель крепежа в обшивке'; if (c.codes) return c.codes.join(', '); if (c.g === '*') return 'все работы'; return (c.g || '').split('').map(g => lcf(GRN[g] || g)).join(', ') + (c.not ? ' (кроме ' + c.not.join(', ') + ')' : ''); }
+function catCoefs() {
+  const cs = allCoefs(), list = cs.filter(c => !c.lay && !c.fix).concat(cs.filter(c => c.lay || c.fix));
+  return `<p class="small mute">Коэффициенты перемножаются. Значение 1 — выключен (такой не показывается в работах).</p>` + list.map(c => `<div class="cr"><${c.custom ? `button class="crn" data-a="editCoef" data-id="${esc(c.id)}"` : 'div class="crn"'}><span class="t">${esc(c.n)}</span><span class="d">${esc(coefWhere(c))}${c.custom ? ' · свой' : ''}</span></${c.custom ? 'button' : 'div'}><div class="crp">${numIn(c.v, v => setCoef(c.id, v), { doc: 'cat', u: '×', ph: '1', al: 'Коэффициент: ' + c.n })}</div></div>`).join('') + `<p class="small mute">Региональный коэффициент ко всей смете — в «Настройках».</p><button class="btn w" data-a="newCoef">${ic('plus')} Свой коэффициент</button>`;
+}
+function catSets() {
+  const names = s => s.items.map(it => shortN((work(it[0]) || { n: it[0] }).n)).join(' · ');
+  return SETS.map(s => `<div class="mr" style="cursor:default"><div class="sp"><div class="t">${esc(s.n)}</div><div class="d">${esc(names(s))}</div></div><label class="sw" style="min-height:44px"><input type="checkbox" aria-label="Показывать набор «${esc(s.n)}»" data-b="${bk(CB, v => { S.cat.hideSets = v ? S.cat.hideSets.filter(x => x !== s.id) : S.cat.hideSets.concat(s.id); }, { doc: 'cat' })}"${S.cat.hideSets.includes(s.id) ? '' : ' checked'}></label></div>`).join('')
+    + S.cat.sets.map(s => `<div class="mr" style="cursor:default"><div class="sp"><div class="t">${esc(s.n)} <span class="kk">· свой</span></div><div class="d">${esc(names(s))}</div></div><button class="ib" data-a="delSet" data-id="${esc(s.id)}" aria-label="Удалить набор">${ic('trash')}</button></div>`).join('')
+    + '<p class="mute small">Свой набор: откройте помещение с нужными работами → меню «⋯» → «Сохранить работы как набор». Галочка — показывать набор при выборе.</p>';
+}
+function sNum(label, key, opt) { return fld(label, numIn(S.settings[key], v => { S.settings[key] = v == null ? DEF[key] : v; }, Object.assign({ doc: 'set' }, opt || {}))); }
+VIEWS.set = () => {
+  const s = S.settings, segv = (list, cur, act) => `<div class="seg">${list.map(([v, n]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-a="${act}" data-id="${v}">${esc(n)}</button>`).join('')}</div>`;
+  return topWrap(bar({ title: 'Настройки' })) + `<main>
+<section class="card"><h2>Мастер</h2>${fld('Имя, бригада или ИП', txtIn(s.master, v => { s.master = v; }, { doc: 'set', id: 'sMaster', ph: 'Будет в смете для заказчика' }))}${fld('Телефон', txtIn(s.phone, v => { s.phone = v; }, { doc: 'set', id: 'sPhone', type: 'tel', ph: '+7' }))}${fld('Реквизиты для договора', txtIn(s.masterReq, v => { s.masterReq = v; }, { doc: 'set', id: 'sReq', ph: 'Паспорт или ИНН, ОГРНИП, адрес' }))}${fld('Город для документов', txtIn(s.city, v => { s.city = v; }, { doc: 'set', id: 'sCity', ph: 'Например: Санкт-Петербург' }))}</section>
+<section class="card"><h2>Цены и доплаты</h2><div class="g2">${sNum('Региональный коэффициент', 'regionK', { u: '×', id: 'sRegion' })}${sNum('Минимальный заказ', 'minOrder', { u: '₽', ph: '0 — нет', id: 'sMin' })}${sNum('Замер / выезд', 'zamer', { u: '₽', id: 'sZamer' })}${sNum('Выезд за город', 'kmRate', { u: '₽/км', id: 'sKm' })}${sNum('Закупка материала', 'buyFee', { u: '₽', id: 'sBuy' })}${sNum('Бензин в день', 'fuelDay', { u: '₽/день', id: 'sFuel' })}</div><h4>Округление итога</h4>${segv([[0, 'Нет'], [10, 'До 10 ₽'], [100, 'До 100 ₽']], nz(s.round), 'setRound')}</section>
+<section class="card"><h2>Оплата и гарантия</h2><div class="g2">${sNum('Аванс на работы', 'pw', { u: '%', id: 'sPw' })}${sNum('Аванс на материалы', 'pm', { u: '%', id: 'sPm' })}${sNum('Гарантия', 'warranty', { u: 'мес.', id: 'sWar' })}${sNum('Смета действительна', 'valid', { u: 'дн.', id: 'sValid' })}</div></section>
+<section class="card"><h2>Материалы</h2><div class="g2">${sNum('Запас: прямо', 'wS', { u: '%', id: 'sWS' })}${sNum('Запас: диагональ', 'wD', { u: '%', id: 'sWD' })}${sNum('Запас: ёлочка', 'wH', { u: '%', id: 'sWH' })}${sNum('Запас: доска пола', 'wFloor', { u: '%', id: 'sWF' })}${sNum('Шаг обрешётки', 'lath', { u: 'м', id: 'sLath' })}${sNum('Нестроганая поверхность', 'rough', { u: '×', id: 'sRough' })}</div><h4>Цена досок за м² — по ширине</h4>${segv([['f', 'Полной'], ['w', 'Рабочей']], s.basis, 'setBasis')}<p class="small mute">Если магазин считает м² по рабочей ширине — переключите.</p></section>
+<section class="card"><h2>Себе</h2>${sNum('Моя дневная ставка', 'dayRate', { u: '₽', id: 'sDay' })}<p class="small mute">Нужна только для проверки «сколько выходит в день». Заказчик её не видит.</p></section>
+${phoneCard()}<section class="card"><h2>Данные</h2><p><b data-sync>${esc(syncText())}</b></p><p class="small mute">${PWA ? 'Сметы хранятся на этом телефоне. Время от времени сохраняйте копию — на случай смены или потери телефона.' : DB ? 'Сметы хранятся в облаке приложения под вашим аккаунтом и в этом браузере.' : 'Сейчас сметы хранятся только в этом браузере — делайте копию.'}</p><div class="btns"><button class="btn" data-a="backup">${DL ? 'Сохранить копию' : 'Скопировать копию'}</button><button class="btn" data-a="restore">Восстановить из файла</button><button class="btn" data-a="restoreText">Вставить копию текстом</button>${Object.values(S.objs).some(o => o.demo) ? '' : '<button class="btn" data-a="demo">Показать пример</button>'}</div></section>
+<p class="small mute">Смета плотника · версия 1.1 · ноябрь 2026. Стартовые цены и нормы расхода — из открытых источников по СПб и Ленобласти; сечения лаг и балок — по расчёту конструктора.</p></main>${nav('set')}`;
+};
+
+/* ---------- смета заказчику: текст и документ ---------- */
+function clientText(o) {
+  const c = ocalc(o), s = S.settings, L = [], greys = []; let n = 0;
+  L.push('Смета' + (o.num ? ' № ' + o.num : '') + ' от ' + fdate(o.date));
+  L.push('Объект: ' + (o.name || '—') + (o.addr ? ', ' + o.addr : ''));
+  if (o.client || o.phone) L.push('Заказчик: ' + [o.client, o.phone].filter(Boolean).join(', '));
+  L.push('', 'РАБОТЫ');
+  const many = c.rooms.filter(R => R.lines.some(x => !x.l.grey)).length > 1;
+  for (const R of c.rooms) {
+    R.lines.filter(x => x.l.grey).forEach(x => greys.push(x)); const ls = R.lines.filter(x => !x.l.grey); if (!ls.length) continue;
+    L.push('', R.r.name + (R.r.zone ? '' : dimsTxt(R.r)));
+    for (const x of ls) { n++; L.push(n + '. ' + x.w.n + (x.labels.length ? ' (' + x.labels.map(lcf).join(', ') + ')' : '') + ' — ' + fq(x.qty) + ' ' + x.w.u + ' × ' + (x.unit == null ? 'цена уточняется' : rub(x.unit)) + ' = ' + rub(x.sum)); if (x.l.note) L.push('   ' + x.l.note); }
+    if (many) L.push('Итого: ' + rub(R.sum));
+  }
+  L.push('', 'Работы: ' + rub(c.works));
+  if (c.disc) L.push('Скидка ' + fq(o.disc) + ' %: −' + rub(c.disc));
+  if (c.minAdd) L.push('Доплата до минимального заказа: ' + rub(c.minAdd));
+  for (const e of c.extras) if (e.a) L.push(exLabel(e.e) + ': ' + rub(e.a));
+  if (c.mats.length) { L.push('', 'МАТЕРИАЛЫ'); c.mats.forEach((x, i) => { L.push((i + 1) + '. ' + matName(x) + ' — ' + matInfo(x).buy + ' — ' + (x.cust ? 'материал заказчика' : x.pc.cost == null ? 'цена уточняется' : rub(x.pc.cost))); }); L.push('Материалы: ' + rub(c.matSum) + (c.matMissing ? ' (без позиций, где цена уточняется)' : '')); }
+  if (greys.length) { L.push('', 'ДОПОЛНИТЕЛЬНО, ПО ЖЕЛАНИЮ (не входит в итог)'); for (const x of greys) L.push('— ' + x.w.n + ' — ' + fq(x.qty) + ' ' + x.w.u + ' = ' + rub(x.sum)); }
+  L.push('', 'ИТОГО: ' + rub(c.total), 'Аванс: ' + rub(c.adv));
+  if (c.paid) L.push('Оплачено: ' + rub(c.paid), 'Остаток: ' + rub(c.rest));
+  const t = []; if (nz(s.warranty)) t.push('Гарантия на работы — ' + s.warranty + ' мес.'); if (nz(s.valid)) t.push('Цены действительны ' + s.valid + ' ' + plural(s.valid, 'день', 'дня', 'дней') + '.');
+  if (t.length) L.push('', t.join(' '));
+  if (s.master || s.phone) L.push('Мастер: ' + [s.master, s.phone].filter(Boolean).join(', '));
+  return L.join('\n');
+}
+/* сумма прописью */
+function words(n) {
+  n = Math.floor(Math.abs(nz(n))); if (!n) return 'ноль';
+  const U = [['', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'], ['', 'одна', 'две', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять']];
+  const T1 = ['десять', 'одиннадцать', 'двенадцать', 'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать'];
+  const T = ['', '', 'двадцать', 'тридцать', 'сорок', 'пятьдесят', 'шестьдесят', 'семьдесят', 'восемьдесят', 'девяносто'];
+  const H = ['', 'сто', 'двести', 'триста', 'четыреста', 'пятьсот', 'шестьсот', 'семьсот', 'восемьсот', 'девятьсот'];
+  const SC = [[null, null, null, 0], ['тысяча', 'тысячи', 'тысяч', 1], ['миллион', 'миллиона', 'миллионов', 0], ['миллиард', 'миллиарда', 'миллиардов', 0]];
+  const out = []; let i = 0;
+  while (n > 0 && i < SC.length) {
+    const tri = n % 1000; n = Math.floor(n / 1000);
+    if (tri) { const w = [], h = Math.floor(tri / 100), t = Math.floor(tri % 100 / 10), d = tri % 10; if (h) w.push(H[h]); if (t === 1) w.push(T1[d]); else { if (t) w.push(T[t]); if (d) w.push(U[SC[i][3]][d]); } if (i > 0) w.push(plural(tri, SC[i][0], SC[i][1], SC[i][2])); out.unshift(w.join(' ')); }
+    i++;
+  }
+  return out.join(' ');
+}
+const rubWords = n => { const v = Math.round(Math.abs(nz(n))), w = words(v); return w.charAt(0).toUpperCase() + w.slice(1) + ' ' + plural(v, 'рубль', 'рубля', 'рублей'); };
+
+/* документы для заказчика: смета, договор, акт, расписка */
+const DS = { td: 'padding:5px 6px;border-bottom:1px solid #dcd7cc;vertical-align:top', th: 'padding:6px;text-align:left;font-weight:600;background:#1b1b1b;color:#ffffff' };
+DS.tdr = DS.td + ';text-align:right;white-space:nowrap'; DS.thr = DS.th + ';text-align:right';
+const g0 = v => grp(String(Math.round(v)));
+const docWrap = inner => `<div style="font-family:'Fira Sans',Arial,sans-serif;font-size:12px;line-height:1.45;color:#1b1b1b;background:#ffffff;width:100%">${inner}</div>`;
+const docBand = '<div style="height:8px;background:#ffc72c;border-bottom:2px solid #1b1b1b;margin:0 0 14px"></div>';
+const PB = '<div class="html2pdf__page-break"></div>';
+const objTxt = o => esc(o.name || 'объект') + (o.addr ? ', ' + esc(o.addr) : '');
+const placeDate = d => `<table style="width:100%;border-collapse:collapse;margin:0 0 12px"><tr><td>${esc(S.settings.city ? 'г. ' + S.settings.city.replace(/^г\.\s*/, '') : '')}</td><td style="text-align:right">${esc(fdate(d))}</td></tr></table>`;
+const signs = (a, b, o) => { const s = S.settings, d = o.docs || {}; return `<table style="width:100%;border-collapse:collapse;margin-top:26px"><tr><td style="width:50%;vertical-align:top;padding-right:16px"><div style="font-weight:600">${esc(a)}</div><div>${esc(s.master || '')}</div>${s.masterReq ? `<div style="color:#444">${esc(s.masterReq)}</div>` : ''}${s.phone ? `<div style="color:#444">тел. ${esc(s.phone)}</div>` : ''}<div style="margin-top:22px">____________________</div></td><td style="vertical-align:top"><div style="font-weight:600">${esc(b)}</div><div>${esc(o.client || '')}</div>${d.creq ? `<div style="color:#444">${esc(d.creq)}</div>` : ''}${o.phone ? `<div style="color:#444">тел. ${esc(o.phone)}</div>` : ''}<div style="margin-top:22px">____________________</div></td></tr></table>`; };
+function worksRows(c) {
+  let rows = '', n = 0; const greys = [], many = c.rooms.filter(R => R.lines.some(x => !x.l.grey)).length > 1, { td, tdr } = DS;
+  for (const R of c.rooms) {
+    R.lines.filter(x => x.l.grey).forEach(x => greys.push(x)); const ls = R.lines.filter(x => !x.l.grey); if (!ls.length) continue;
+    rows += `<tr><td colspan="6" style="padding:7px 6px;font-weight:700;background:#f4f2ec">${esc(R.r.name)}${R.r.zone ? '' : esc(dimsTxt(R.r))}</td></tr>`;
+    for (const x of ls) { n++; rows += `<tr><td style="${td};color:#66635c">${n}</td><td style="${td}">${esc(x.w.n)}${x.labels.length ? `<span style="color:#66635c"> (${esc(x.labels.map(lcf).join(', '))})</span>` : ''}${x.l.note ? `<div style="color:#66635c;font-size:11px">${esc(x.l.note)}</div>` : ''}</td><td style="${td}">${esc(x.w.u)}</td><td style="${tdr}">${esc(fq(x.qty))}</td><td style="${tdr}">${x.unit == null ? '—' : esc(g0(x.unit))}</td><td style="${tdr}">${esc(g0(x.sum))}</td></tr>`; }
+    if (many) rows += `<tr><td colspan="5" style="${tdr};font-weight:600">Итого: ${esc(R.r.name)}</td><td style="${tdr};font-weight:700">${esc(g0(R.sum))}</td></tr>`;
+  }
+  const { th, thr } = DS;
+  const table = `<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th};width:24px">№</th><th style="${th}">Наименование</th><th style="${th};width:46px">Ед.</th><th style="${thr};width:62px">Кол-во</th><th style="${thr};width:70px">Цена, ₽</th><th style="${thr};width:84px">Сумма, ₽</th></tr></thead><tbody>${rows || `<tr><td colspan="6" style="${td}">Работы не добавлены</td></tr>`}</tbody></table>`;
+  return { table, greys };
+}
+function matsTableHtml(c) {
+  if (!c.mats.length) return ''; const { td, tdr, th, thr } = DS;
+  return `<div style="font-size:15px;font-weight:700;margin:18px 0 6px">Материалы</div><table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th};width:24px">№</th><th style="${th}">Материал</th><th style="${th}">К закупке</th><th style="${thr};width:110px">Сумма, ₽</th></tr></thead><tbody>${c.mats.map((x, i) => `<tr><td style="${td};color:#66635c">${i + 1}</td><td style="${td}">${esc(matName(x))}</td><td style="${td}">${esc(matInfo(x).buy)}</td><td style="${tdr}">${x.cust ? 'материал заказчика' : x.pc.cost == null ? 'уточняется' : esc(g0(x.pc.cost))}</td></tr>`).join('')}</tbody></table>`;
+}
+function totalsHtml(c, o, act) {
+  const tr = (a, b, big) => `<tr><td style="padding:${big ? '8px 0' : '4px 0'};${big ? 'font-size:16px;font-weight:700;border-top:2px solid #1b1b1b' : ''}">${esc(a)}</td><td style="padding:${big ? '8px 0' : '4px 0'};text-align:right;white-space:nowrap;${big ? 'font-size:18px;font-weight:700;border-top:2px solid #1b1b1b' : ''}">${esc(b)}</td></tr>`;
+  let t = tr('Работы', rub(c.works));
+  if (c.disc) t += tr('Скидка ' + fq(o.disc) + ' %', '−' + rub(c.disc));
+  if (c.minAdd) t += tr('Доплата до минимального заказа', rub(c.minAdd));
+  for (const e of c.extras) if (e.a) t += tr(exLabel(e.e), rub(e.a));
+  if (c.mats.length) t += tr('Материалы', rub(c.matSum));
+  if (c.roundD) t += tr('Округление', (c.roundD > 0 ? '+' : '') + rub(c.roundD));
+  t += tr('Итого', rub(c.total), true);
+  if (act) { t += tr('Оплачено', rub(c.paid)) + tr('К оплате', rub(Math.max(0, c.rest))); }
+  else { t += tr('Аванс', rub(c.adv)); if (c.paid) t += tr('Оплачено', rub(c.paid)) + tr('Остаток', rub(c.rest)); }
+  return `<table style="width:100%;border-collapse:collapse;margin-top:16px"><tr><td style="width:42%"></td><td><table style="width:100%;border-collapse:collapse">${t}</table></td></tr></table>`;
+}
+function estimateInner(o) {
+  const c = ocalc(o), s = S.settings, w = worksRows(c), { td, tdr } = DS;
+  const terms = []; if (nz(s.warranty)) terms.push('Гарантия на работы — ' + s.warranty + ' мес.'); if (nz(s.valid)) terms.push('Цены действительны ' + s.valid + ' ' + plural(s.valid, 'день', 'дня', 'дней') + ' с даты сметы.');
+  return `${docBand}<table style="width:100%;border-collapse:collapse"><tr><td style="vertical-align:top"><div style="font-size:24px;font-weight:700;line-height:1.1">Смета${o.num ? ' № ' + esc(o.num) : ''}</div><div style="color:#66635c;margin-top:2px">от ${esc(fdate(o.date))}</div></td><td style="vertical-align:top;text-align:right">${s.master ? `<div style="font-weight:600">${esc(s.master)}</div>` : ''}${s.phone ? `<div>${esc(s.phone)}</div>` : ''}</td></tr></table>
+<table style="width:100%;border-collapse:collapse;margin:12px 0 16px;background:#f4f2ec"><tr><td style="padding:8px 10px;width:50%;vertical-align:top"><div style="color:#66635c;font-size:11px">Объект</div><div style="font-weight:600">${esc(o.name || '—')}</div>${o.addr ? `<div>${esc(o.addr)}</div>` : ''}</td><td style="padding:8px 10px;vertical-align:top"><div style="color:#66635c;font-size:11px">Заказчик</div><div style="font-weight:600">${esc(o.client || '—')}</div>${o.phone ? `<div>${esc(o.phone)}</div>` : ''}</td></tr></table>
+<div style="font-size:15px;font-weight:700;margin:0 0 6px">Работы</div>${w.table}
+${w.greys.length ? `<div style="font-size:13px;font-weight:700;margin:14px 0 4px">Дополнительно, по желанию (не входит в итог)</div><table style="width:100%;border-collapse:collapse">${w.greys.map(x => `<tr><td style="${td}">${esc(x.w.n)}</td><td style="${tdr}">${esc(fq(x.qty))} ${esc(x.w.u)}</td><td style="${tdr};width:84px">${esc(g0(x.sum))}</td></tr>`).join('')}</table>` : ''}
+${matsTableHtml(c)}${totalsHtml(c, o, false)}
+${terms.length ? `<p style="margin:14px 0 0;color:#333">${esc(terms.join(' '))}</p>` : ''}
+<table style="width:100%;border-collapse:collapse;margin-top:28px"><tr><td style="width:50%;padding-right:20px">Мастер: ____________________</td><td>Заказчик: ____________________</td></tr></table>`;
+}
+const docHtml = o => docWrap(estimateInner(o));
+function contractInner(o) {
+  const c = ocalc(o), s = S.settings, d = o.docs, cd = d.cdate || today();
+  const P = t => `<p style="margin:0 0 6px;text-align:justify">${t}</p>`, Hd = t => `<div style="font-weight:700;margin:12px 0 6px">${esc(t)}</div>`;
+  const who = (name, req, role) => `<b>${esc(name || '______________________________')}</b>${req ? ', ' + esc(req) : ''} (далее — ${role})`;
+  const what = c.matSum > 0 ? 'работ и материалов' : 'работ';
+  return `<div style="text-align:center;font-size:18px;font-weight:700;margin:0 0 6px">ДОГОВОР ПОДРЯДА${o.num ? ' № ' + esc(o.num) : ''}</div>${placeDate(cd)}
+${P(who(s.master, s.masterReq, 'Подрядчик') + ', с одной стороны, и ' + who(o.client, d.creq, 'Заказчик') + ', с другой стороны, заключили настоящий договор о нижеследующем.')}
+${Hd('1. Предмет договора')}${P('1.1. Подрядчик обязуется выполнить по заданию Заказчика плотницкие и отделочные работы на объекте: ' + objTxt(o) + ' (далее — Объект), а Заказчик обязуется принять результат работ и оплатить его.')}
+${P('1.2. Виды, объёмы и стоимость ' + what + ' указаны в смете' + (o.num ? ' № ' + esc(o.num) : '') + ' от ' + esc(fdate(o.date)) + ' (Приложение № 1), которая является неотъемлемой частью договора.')}
+${Hd('2. Сроки выполнения работ')}${P('2.1. Начало работ — ' + (d.start ? esc(fdate(d.start)) : 'по согласованию сторон') + '. Окончание работ — ' + (d.end ? esc(fdate(d.end)) : 'по согласованию сторон') + '.')}
+${P('2.2. Сроки переносятся на время задержки, возникшей по вине Заказчика: при несвоевременной оплате, отсутствии доступа на Объект, непредоставлении материалов, которые обеспечивает Заказчик.')}
+${Hd('3. Цена и порядок оплаты')}${P('3.1. Общая стоимость ' + what + ' по смете составляет ' + esc(rub(c.total)) + ' (' + esc(rubWords(c.total)) + ').')}
+${P(d.fixed ? '3.2. Цена является твёрдой. Работы, не указанные в смете, выполняются и оплачиваются только после письменного согласования сторонами.' : '3.2. Цена является приблизительной. Если возникнет необходимость её превысить, Подрядчик заранее предупреждает Заказчика; дополнительные работы выполняются только после письменного согласования сторонами.')}
+${P('3.3. До начала работ Заказчик вносит аванс в размере ' + esc(rub(c.adv)) + ' (' + esc(rubWords(c.adv)) + '). Оставшуюся сумму Заказчик оплачивает в день подписания акта выполненных работ.')}
+${P('3.4. Получение денег Подрядчиком подтверждается распиской или иным документом об оплате.')}
+${Hd('4. Материалы')}${P('4.1. Материалы, указанные в смете, приобретает Подрядчик за счёт Заказчика, кроме материалов, отмеченных в смете как материал заказчика.')}
+${P('4.2. Подрядчик отвечает за правильное использование материалов Заказчика и сразу предупреждает Заказчика, если материал непригоден или некачественный.')}${P('4.3. Остатки материалов, купленных за счёт Заказчика, передаются Заказчику.')}
+${Hd('5. Обязанности сторон')}${P('5.1. Подрядчик обязуется выполнить работы качественно и в срок в соответствии со сметой, соблюдать на Объекте чистоту и технику безопасности, сообщать Заказчику об обстоятельствах, которые могут повлиять на качество или срок работ.')}
+${P('5.2. Заказчик обязуется обеспечить доступ на Объект, электроснабжение и место для хранения материалов, своевременно принять и оплатить работы.')}
+${Hd('6. Приёмка работ')}${P('6.1. По окончании работ стороны подписывают акт выполненных работ. Замечания Заказчика указываются в акте; недостатки, допущенные по вине Подрядчика, он устраняет за свой счёт в согласованный срок.')}
+${Hd('7. Гарантия')}${P('7.1. Гарантийный срок на выполненные работы — ' + (nz(s.warranty) ? esc(String(s.warranty)) : '___') + ' мес. со дня подписания акта. Недостатки, возникшие в этот срок по вине Подрядчика, он устраняет безвозмездно.')}
+${P('7.2. Гарантия не распространяется на недостатки, возникшие из-за нарушения правил эксплуатации, естественного износа, изменения древесины при нарушении температурно-влажностного режима помещения, а также из-за материалов, предоставленных Заказчиком.')}
+${Hd('8. Прочие условия')}${P('8.1. Изменения и дополнения к договору действительны, если они составлены письменно и подписаны обеими сторонами.')}
+${P('8.2. Споры решаются переговорами, а если согласие не достигнуто, — в порядке, установленном законодательством Российской Федерации.')}
+${P('8.3. Договор составлен в двух экземплярах, по одному для каждой стороны, и вступает в силу с момента подписания.')}
+${Hd('Подписи сторон')}${signs('Подрядчик', 'Заказчик', o)}`;
+}
+const contractFull = o => docWrap(docBand + contractInner(o) + PB + `<div style="font-weight:600;color:#66635c;margin:0 0 8px">Приложение № 1 к договору подряда${o.num ? ' № ' + esc(o.num) : ''} от ${esc(fdate(o.docs.cdate || today()))}</div>` + estimateInner(o));
+function actHtml(o) {
+  const c = ocalc(o), d = o.docs, w = worksRows(c);
+  return docWrap(docBand + `<div style="text-align:center;font-size:18px;font-weight:700">АКТ ВЫПОЛНЕННЫХ РАБОТ${o.num ? ' № ' + esc(o.num) : ''}</div><div style="text-align:center;color:#66635c;margin:2px 0 10px">к договору подряда${o.num ? ' № ' + esc(o.num) : ''} от ${esc(fdate(d.cdate || o.date))}</div>${placeDate(today())}
+<p style="margin:0 0 10px">Подрядчик выполнил, а Заказчик принял следующие работы на объекте: ${objTxt(o)}.</p>${w.table}${matsTableHtml(c)}${totalsHtml(c, o, true)}
+${c.rest > 0 ? `<p style="margin:10px 0 0">К оплате: ${esc(rub(c.rest))} (${esc(rubWords(c.rest))}).</p>` : ''}
+<p style="margin:12px 0 0">Работы выполнены в полном объёме. Если ниже нет замечаний, Заказчик претензий по объёму, качеству и срокам выполнения работ не имеет.</p>
+<p style="margin:12px 0 0">Замечания Заказчика: _______________________________________________</p>${signs('Работы сдал (Подрядчик)', 'Работы принял (Заказчик)', o)}`);
+}
+function receiptHtml(o, rc) {
+  const s = S.settings, d = o.docs, a = Math.round(nz(rc.amount)), why = { adv: 'аванса', pay: 'оплаты', fin: 'окончательного расчёта' }[rc.purpose] || 'оплаты';
+  return docWrap(docBand + `<div style="text-align:center;font-size:20px;font-weight:700">РАСПИСКА</div><div style="text-align:center;margin:2px 0 12px">в получении денежных средств</div>${placeDate(rc.date || today())}
+<p style="font-size:13px;line-height:1.7;text-align:justify;margin:0 0 8px">Я, <b>${esc(s.master || '______________________________')}</b>${s.masterReq ? ', ' + esc(s.masterReq) : ''}, получил(а) от <b>${esc(o.client || '______________________________')}</b>${d.creq ? ', ' + esc(d.creq) : ''} денежные средства в сумме <b>${esc(rub(a))}</b> (${esc(rubWords(a))}) в качестве ${why} по договору подряда${o.num ? ' № ' + esc(o.num) : ''} от ${esc(fdate(d.cdate || o.date))} на выполнение работ на объекте: ${objTxt(o)}.</p>
+<p style="font-size:13px;margin:0">Деньги получены полностью.</p>
+<table style="width:100%;border-collapse:collapse;margin-top:30px;font-size:13px"><tr><td style="width:50%;padding-right:16px">Деньги получил:<div style="margin-top:22px">____________ / ${esc(s.master || '')} /</div></td><td>Деньги передал:<div style="margin-top:22px">____________ / ${esc(o.client || '')} /</div></td></tr></table>`);
+}
+const wrapHtml = (html, title) => `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4;margin:12mm}body{margin:0;padding:12mm}.html2pdf__page-break{break-after:page;page-break-after:always}@media print{body{padding:0}}</style></head><body>${html}</body></html>`;
+const fileBase = (o, kind) => ((kind || 'Смета') + ' ' + (o.num ? '№' + o.num + ' ' : '') + (o.name || '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+async function saveDoc(html, name) {
+  if (!DL) { toast('Сохранение файлов здесь недоступно — откройте приложение в браузере'); return; }
+  toast('Готовлю PDF…'); let lib = null;
+  try { lib = await loadH2P(); } catch (e) { lib = null; }
+  const asHtml = async msg => { try { await DL.save({ filename: name + '.html', data: wrapHtml(html, name) }); toast(msg); } catch (e) { dlErr(e); } };
+  if (!lib) return asHtml('Нет связи для PDF — сохранил как HTML');
+  const holder = document.createElement('div'); holder.innerHTML = html; let blob = null;
+  try { blob = await lib().set({ margin: [10, 10, 12, 10], image: { type: 'jpeg', quality: 0.92 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'p'] } }).from(holder.firstElementChild).outputPdf('blob'); } catch (e) { console.error(e); blob = null; }
+  if (!blob) return asHtml('PDF не получился — сохранил как HTML');
+  try { await DL.save({ filename: name + '.pdf', data: blob }); toast('PDF готов'); } catch (e) { dlErr(e); }
+}
+function loadH2P() {
+  if (window.html2pdf) return Promise.resolve(window.html2pdf);
+  const urls = (PWA ? ['./vendor/html2pdf.bundle.min.js'] : []).concat(['https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js']);
+  return new Promise((res, rej) => { let i = 0; const t = setTimeout(() => rej(new Error('timeout')), 25000); const next = () => { if (i >= urls.length) { clearTimeout(t); rej(new Error('load')); return; } const sc = document.createElement('script'); sc.src = urls[i++]; sc.onload = () => { if (window.html2pdf) { clearTimeout(t); res(window.html2pdf); } else next(); }; sc.onerror = () => { sc.remove(); next(); }; document.head.appendChild(sc); }; next(); });
+}
+function dlErr(e) { const c = e && e.code; if (c === 'declined') return; toast(c === 'host_unavailable' ? 'Здесь файлы не сохраняются — откройте смету в браузере или на компьютере' : c === 'rate_limited' ? 'Подождите секунду и повторите' : (c === 'extension_not_enabled' || c === 'rejected_extension') ? 'Этот формат здесь недоступен' : 'Не удалось сохранить файл'); }
+
+/* ---------- отрисовка ---------- */
+const RO = 'ResizeObserver' in window ? new ResizeObserver(es => { for (const e of es) drawSketch(e.target); }) : null;
+function render() {
+  BV = {}; OV = {}; CB = BV; CO = OV; let h;
+  try { h = (VIEWS[V.view] || VIEWS.list)(); } catch (e) { console.error(e); h = `<main><div class="card"><h2>Что-то пошло не так</h2><p class="mute small">${esc(e && e.message)}</p><button class="btn y" data-a="toList">К списку смет</button></div></main>`; }
+  $('#app').innerHTML = h;
+  if (RO) { RO.disconnect(); document.querySelectorAll('[data-sketch]').forEach(el => RO.observe(el)); }
+  drawSketches();
+}
+let SH = null;
+function renderSheet(keep) {
+  if (!SH) return; const el = $('#sheet'), st = keep === 0 ? 0 : el.scrollTop; BS = {}; OS = {}; CB = BS; CO = OS; let h = '';
+  try { h = SH(); } catch (e) { console.error(e); h = head('Ошибка', e && e.message); }
+  CB = BV; CO = OV; el.innerHTML = '<div class="grab"></div>' + h; el.scrollTop = st;
+}
+function openSheet(fn) { SH = fn; const sc = $('#scrim'), was = !sc.hidden; sc.hidden = false; document.body.style.overflow = 'hidden'; renderSheet(0); if (was) sc.classList.add('show'); else requestAnimationFrame(() => sc.classList.add('show')); }
+function closeSheet() { const sc = $('#scrim'); SH = null; sc.classList.remove('show'); document.body.style.overflow = ''; setTimeout(() => { if (!SH) { sc.hidden = true; $('#sheet').innerHTML = ''; BS = {}; OS = {}; } }, 220); render(); }
+function rerenderAll() { render(); if (SH) renderSheet(); }
+function updateOuts() { inval(); document.querySelectorAll('[data-o]').forEach(el => { const f = OV[el.dataset.o] || OS[el.dataset.o]; if (!f) return; let v = ''; try { v = f(); } catch (e) { v = ''; } if (el.textContent !== v) el.textContent = v; }); drawSketches(); }
+function drawSketches() { document.querySelectorAll('[data-sketch]').forEach(drawSketch); }
+function drawSketch(box) {
+  const o = curObj(), r = o && o.rooms.find(x => x.id === box.dataset.sketch), svg = box.querySelector('svg'); if (!r || !svg) return;
+  const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  const L = nz(r.L), D = nz(r.W), Ht = nz(r.H);
+  if (!(L > 0 && D > 0)) { svg.innerHTML = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="12" fill="none" stroke="var(--line)" stroke-dasharray="6 6"/><text class="ph" x="${W / 2}" y="${H / 2 + 5}" text-anchor="middle">Введите длину и ширину — здесь появится план</text>`; return; }
+  const ml = 34, mb = 30, mt = 6, mr = 6, aw = W - ml - mr, ah = H - mb - mt, sc = Math.min(aw / L, ah / D), rw = L * sc, rh = D * sc, x0 = ml + (aw - rw) / 2, y0 = mt + (ah - rh) / 2;
+  let grain = ''; const nG = Math.max(3, Math.round(rh / 14));
+  for (let i = 1; i < nG; i++) { const y = y0 + rh * i / nG, a = (i % 2 ? 3 : -3); grain += `<path d="M${x0} ${y}C${x0 + rw * .3} ${y + a},${x0 + rw * .6} ${y - a},${x0 + rw} ${y}"/>`; }
+  const ink = 'var(--ink)', cid = 'cp' + r.id.replace(/[^a-z0-9]/gi, '');
+  svg.innerHTML = `<defs><clipPath id="${cid}"><rect x="${x0}" y="${y0}" width="${rw}" height="${rh}"/></clipPath></defs><rect x="${x0}" y="${y0}" width="${rw}" height="${rh}" fill="var(--wood)"/><g clip-path="url(#${cid})" stroke="var(--grain)" stroke-width="1.3" fill="none">${grain}</g><rect x="${x0}" y="${y0}" width="${rw}" height="${rh}" fill="none" stroke="${ink}" stroke-width="2.5"/>`
+    + `<path d="M${x0} ${y0 + rh + 6}v12M${x0 + rw} ${y0 + rh + 6}v12M${x0} ${y0 + rh + 12}H${x0 + rw}" stroke="${ink}" stroke-width="1.3" fill="none"/><text x="${x0 + rw / 2}" y="${H - 1}" text-anchor="middle">${fq(L)} м</text>`
+    + `<path d="M${x0 - 6} ${y0}h-12M${x0 - 6} ${y0 + rh}h-12M${x0 - 12} ${y0}V${y0 + rh}" stroke="${ink}" stroke-width="1.3" fill="none"/><text transform="translate(${x0 - 18} ${y0 + rh / 2}) rotate(-90)" text-anchor="middle">${fq(D)} м</text>`
+    + (Ht > 0 && rw > 70 && rh > 30 ? `<text class="hl" x="${x0 + rw - 8}" y="${y0 + 20}" text-anchor="end">h ${fq(Ht)} м</text>` : '');
+}
+let TT = null, TA = null;
+function toast(msg, act, fn) { const t = $('#toast'), b = $('#tact'); $('#tmsg').textContent = msg; if (act) { b.hidden = false; b.textContent = act; TA = fn; } else { b.hidden = true; TA = null; } t.classList.add('show'); clearTimeout(TT); TT = setTimeout(() => { t.classList.remove('show'); TA = null; }, act ? 5000 : 2400); }
+/* ---------- листы (нижние окна) ---------- */
+let LC = { rid: null, lid: null }, PQ = { q: '', g: '', done: {} }, OI_NEW = false, MK = null, MM = null, WK = null, MID = null, KID = null, CT = '', ASK = null;
+const curLine = () => { const o = curObj(), r = o && o.rooms.find(x => x.id === LC.rid); return (r && r.lines.find(x => x.id === LC.lid)) || null; };
+function needTxt(c) {
+  if (!c || !c.needs || !c.needs.length) return 'Материал не считается: нет объёма.';
+  return 'Нужно: ' + c.needs.map(n => { const m = mat(n.mid); if (!m) return ''; const nm = shortN(m.n); switch (m.k) { case 'panel': return nm + ' — ' + fq(n.amt, 1) + ' шт по ' + fq(n.len) + ' м'; case 'bar': case 'mold': return nm + ' — ' + fq(n.amt, 1) + ' пог. м'; case 'roll': case 'sheet': return nm + ' — ' + fq(n.amt, 1) + ' м²'; case 'liquid': return nm + ' — ' + fq(n.amt, 2) + ' ' + (m.cu || 'л'); case 'fast': return nm + ' — ' + fq(n.amt, 0) + ' шт'; } return ''; }).filter(Boolean).join('; ') + '. Закупка по объекту — на вкладке «Материалы».';
+}
+function lineSheet() {
+  const o = curObj(), r = o && o.rooms.find(x => x.id === LC.rid), l = r && r.lines.find(x => x.id === LC.lid);
+  if (!l) return head('Строка удалена');
+  const w = lineWork(l), M = metrics(r), rec = w.mat, C = () => lineC(r.id, l.id) || { qty: 0, unit: null, sum: 0, needs: [] };
+  const srcs = r.zone ? ['man'] : srcFor(w.u).filter(s => s === 'man' || s === l.src || nz(M[s]) > 0), fillCat = !w.gone && w.p == null;
+  let h = head(w.n, (w.gone ? 'работы нет в справочнике' : (w.custom ? 'своя работа' : w.code) + ' · ' + (GRN[w.g] || '')) + (w.r ? ' · рынок СПб: ' + w.r + ' ₽' : ''));
+  h += `<div class="res"><div class="big tn">${out(() => rub(C().sum))}</div><div class="mute tn">${out(() => { const c = C(); return fq(c.qty) + ' ' + w.u + ' × ' + (c.unit == null ? 'цена не задана' : rub(c.unit)) + (l.grey ? ' · вне итога' : ''); })}</div></div>`;
+  if (srcs.length > 1) h += `<h4>Объём из замеров</h4><div class="chips">${srcs.map(s => `<button class="chip${l.src === s ? ' on' : ''}" data-a="lsrc" data-id="${s}">${esc(SRC[s][0])}${s !== 'man' ? ' · ' + esc(fq(M[s])) : ''}</button>`).join('')}</div>`;
+  if (l.src === 'man') h += `<h4>Объём</h4>${numIn(l.q, v => { l.q = v == null ? 0 : Math.max(0, v); }, { u: w.u, ph: '0', id: 'lq', al: 'Объём' })}`;
+  h += `<h4>Цена за ${esc(w.u)}</h4>${numIn(l.p != null ? l.p : w.p, v => { l.p = v; if (fillCat) { setWorkPrice(w.code, v); touchCat(); } }, { u: '₽', ph: w.p != null ? fin(w.p) : 'укажите', id: 'lp', al: 'Цена за единицу' })}`;
+  h += `<p class="mute small">${fillCat ? 'Цены в справочнике нет — введённая сохранится и для следующих смет.' : (l.p != null && w.p != null && l.p !== w.p ? 'В справочнике сейчас ' + esc(rub(w.p)) + '. <button class="lnk" data-a="lpReset">Поставить её</button>' : 'Меняется только в этой смете. Для новых смет — в «Справочнике».')}</p>`;
+  const ks = allCoefs().filter(c => applies(c, w) && c.v !== 1);
+  if (ks.length) h += `<h4>Коэффициенты</h4><div class="chips">${ks.map(c => `<button class="chip${l.k.includes(c.id) ? ' on' : ''}" data-a="lk" data-id="${esc(c.id)}">${esc(c.n)} ×${esc(fq(c.v))}</button>`).join('')}</div>`;
+  if (rec && rec.t === 'panel' && l.mat) {
+    h += `<h4>Раскладка</h4><div class="seg">${[['s', 'Прямо'], ['d', 'Диагональ ×' + fq(coef('diag').v)], ['h', 'Ёлочка ×' + fq(coef('herr').v)]].map(([k, n]) => `<button class="${l.mat.lay === k ? 'on' : ''}" data-a="llay" data-id="${k}">${esc(n)}</button>`).join('')}</div><p class="mute small">Запас материала на подрезку: ${esc(fq(wasteLay(l.mat.lay)))} %</p>`;
+    h += `<h4>Крепёж</h4><div class="seg">${[['n', 'Гвозди, саморезы'], ['c', 'Кляймеры ×' + fq(coef('clip').v)]].map(([k, n]) => `<button class="${l.mat.fix === k ? 'on' : ''}" data-a="lfix" data-id="${k}">${esc(n)}</button>`).join('')}</div>`;
+  }
+  if (rec && l.mat) {
+    h += '<h4>Материал</h4>' + chk('Считать материал', !l.mat.off, v => { l.mat.off = !v; }, { re: true });
+    if (!l.mat.off) {
+      const opts = allMats().filter(m => m.k === KIND_OF[rec.t]).map(m => [m.id, m.n + (m.p == null ? ' (цена не задана)' : '')]), m = mat(l.mat.m) || {};
+      h += selIn(opts, l.mat.m, v => { l.mat.m = v; l.mat.len = null; snapMat(curObj(), v); }, { re: true, al: 'Материал' });
+      let p = '';
+      if (m.k === 'panel') p += fld('Длина доски', numIn(l.mat.len, v => { l.mat.len = v; }, { u: 'м', ph: fin(m.len || 3) }));
+      if (rec.t === 'panel') p += fld('Шаг обрешётки', numIn(l.mat.pitch, v => { l.mat.pitch = v; }, { u: 'м', ph: fin(S.settings.lath) }));
+      if (rec.t === 'lath') p += fld('Шаг обрешётки', numIn(l.mat.pitch, v => { l.mat.pitch = v; }, { u: 'м', ph: fin(rec.pitch || S.settings.lath) }));
+      if (rec.t === 'joist') p += fld('Шаг лаг', numIn(l.mat.pitch, v => { l.mat.pitch = v; }, { u: 'м', ph: fin(rec.pitch || 0.5) }));
+      if (rec.t === 'area') p += fld('Слоёв', numIn(l.mat.layers, v => { l.mat.layers = v; }, { ph: '1' }));
+      if (rec.t === 'liquid') p += fld('Слоёв', numIn(l.mat.coats, v => { l.mat.coats = v; }, { ph: fin(rec.coats || 1) }));
+      if (p) h += `<div class="g2" style="margin-top:10px">${p}</div>`;
+      if (rec.t === 'liquid') h += chk('Нестроганая поверхность (расход ×' + fq(S.settings.rough) + ')', l.mat.rough, v => { l.mat.rough = !!v; });
+      if (rec.t === 'joist') h += '<p class="mute small">Шаг лаг: доска 28 мм — 0,4–0,5 м; 36 мм — 0,6 м; террасная доска 28 мм — 0,4 м; OSB 18 мм — 0,4 м. Сечение лаг под пролёт — по расчёту конструктора.</p>';
+      h += `<p class="small">${out(() => needTxt(C()))}</p>`;
+    }
+  }
+  h += chk('Дополнительно, по желанию — не входит в итог', l.grey, v => { l.grey = !!v; }, { re: true });
+  h += fld('Примечание для заказчика', txtIn(l.note, v => { l.note = v; }, { ph: 'Необязательно', id: 'lnote' }));
+  h += `<div class="btns"><button class="btn del" data-a="delLine">${ic('trash')} Удалить</button><button class="btn" data-a="dupLine">${ic('copy')} Копия</button><button class="btn y" data-a="closeSheet">Готово</button></div>`;
+  return h;
+}
+function wlHtml() {
+  const q = PQ.q.trim().toLowerCase(); let ws = allWorks().filter(w => !w.hide), grouped = false;
+  if (q) ws = ws.filter(w => (w.n + ' ' + w.code).toLowerCase().includes(q));
+  else if (PQ.g === 'fav') ws = ws.filter(w => w.fav);
+  else if (PQ.g === 'rec') ws = S.cat.recent.map(work).filter(w => w && !w.hide);
+  else if (PQ.g) ws = ws.filter(w => w.g === PQ.g);
+  else grouped = true;
+  if (!ws.length) return `<p class="mute">${q ? 'Ничего не нашлось. Свою работу можно добавить в «Справочнике».' : PQ.g === 'fav' ? 'Отметьте звёздочкой работы, которые делаете чаще всего.' : PQ.g === 'rec' ? 'Здесь появятся недавно добавленные работы.' : 'Пусто'}</p>`;
+  const item = w => `<div class="wi${PQ.done[w.code] ? ' done' : ''}"><button class="wadd" data-a="addWork" data-id="${esc(w.code)}"><span class="t">${esc(w.n)}</span><span class="d">${w.p == null ? 'цена не задана' : esc(rub(w.p)) + ' за ' + esc(w.u)}${w.r ? ' · рынок ' + esc(w.r) : ''}${PQ.done[w.code] ? ' · добавлено ✓' : ''}</span></button><button class="ib star${w.fav ? ' on' : ''}" data-a="favWork" data-id="${esc(w.code)}" aria-label="Избранное" aria-pressed="${w.fav}">${ic('star')}</button></div>`;
+  if (!grouped) return ws.map(item).join('');
+  return GR.map(([g, n]) => { const gs = ws.filter(w => w.g === g); return gs.length ? `<div class="gh">${esc(n)}</div>` + gs.map(item).join('') : ''; }).join('');
+}
+function pickSheet() {
+  const r = curRoom(), n = Object.values(PQ.done).reduce((s, x) => s + x, 0);
+  const chips = [['', 'Все'], ['fav', 'Избранное'], ['rec', 'Недавние']].concat(GR);
+  return `<div class="shead"><div class="sp"><h3>Добавить работу</h3><div class="mute small">${esc(r ? r.name : '')}${n ? ' · добавлено: ' + n : ''}</div></div><button class="btn s y" data-a="closeSheet">Готово</button></div><div class="srch">${ic('search')}${txtIn(PQ.q, v => { PQ.q = v || ''; const el = $('#wl'); if (el) el.innerHTML = wlHtml(); }, { doc: 'none', ph: 'Поиск: вагонка, плинтус, лаги…', id: 'pq', al: 'Поиск работы' })}</div><div class="chips h">${chips.map(([k, nm]) => `<button class="chip${PQ.g === k ? ' on' : ''}" data-a="pickG" data-id="${esc(k)}">${esc(nm)}</button>`).join('')}</div><div id="wl">${wlHtml()}</div>`;
+}
+const setSheet = () => head('Добавить набор', 'Типовой комплект работ; лишнее потом удалите') + (allSets().map(s => `<div class="item" role="button" tabindex="0" data-a="addSet" data-id="${esc(s.id)}" style="margin-bottom:10px"><div class="sp"><div class="t">${esc(s.n)}</div><div class="d">${esc(s.items.map(it => shortN((work(it[0]) || { n: it[0] }).n)).join(' · '))}</div></div>${ic('plus')}</div>`).join('') || '<p class="mute">Наборов нет.</p>');
+function objInfoSheet() {
+  const o = curObj(); if (!o) return head('Объект удалён');
+  return `<div class="shead"><div class="sp"><h3>${OI_NEW ? 'Новый объект' : 'Данные объекта'}</h3></div><button class="ib" data-a="objInfoDone" aria-label="Готово">${ic('x')}</button></div>
+${fld('Название объекта', txtIn(o.name, v => { o.name = v; }, { ph: 'Например: баня в Токсово', id: 'oName' }))}${fld('Заказчик', txtIn(o.client, v => { o.client = v; }, { ph: 'Имя', id: 'oClient' }))}${fld('Телефон заказчика', txtIn(o.phone, v => { o.phone = v; }, { type: 'tel', ph: '+7', id: 'oPhone' }))}${fld('Адрес', txtIn(o.addr, v => { o.addr = v; }, { ph: 'Город, посёлок, улица', id: 'oAddr' }))}
+<div class="g2">${fld('№ сметы', numIn(o.num, v => { o.num = v == null ? 0 : Math.max(0, Math.round(v)); }, { id: 'oNum' }))}${fld('Дата', `<input class="in" type="date" id="oDate" data-b="${bk(CB, v => { o.date = v || today(); })}" value="${esc(o.date)}">`)}</div>
+<h4>Статус</h4><div class="seg">${ST.map(s => `<button class="${o.status === s ? 'on' : ''}" data-a="oStatus" data-id="${esc(s)}">${esc(s)}</button>`).join('')}</div><div class="btns"><button class="btn y" data-a="objInfoDone">Готово</button></div>`;
+}
+const objMenu = () => head(curObj().name || 'Объект') + `<div class="stackb"><button class="btn" data-a="objInfo">${ic('edit')} Данные объекта и заказчика</button><button class="btn" data-a="dupObj">${ic('copy')} Копия сметы (вариант)</button><button class="btn" data-a="refreshPrices">Обновить цены по справочнику</button><button class="btn del" data-a="delObj">${ic('trash')} Удалить объект</button></div>`;
+const roomMenu = () => head(curRoom().name || 'Помещение') + `<div class="stackb"><button class="btn" data-a="renameRoom">${ic('edit')} Переименовать</button><button class="btn" data-a="dupRoom">${ic('copy')} Копия помещения</button><button class="btn" data-a="saveSet">Сохранить работы как набор</button><button class="btn del" data-a="delRoom">${ic('trash')} Удалить помещение</button></div>`;
+function renameSheet() { const r = curRoom(); return r ? head('Название помещения') + fld('Название', txtIn(r.name, v => { r.name = v; }, { id: 'rName', ph: 'Комната, парилка, терраса, фасад…' })) + '<div class="btns"><button class="btn y" data-a="closeSheet">Готово</button></div>' : head('Помещение удалено'); }
+let SETNAME = '';
+const saveSetSheet = () => head('Свой набор', 'Работы этого помещения станут набором') + fld('Название набора', txtIn(SETNAME, v => { SETNAME = v || ''; }, { doc: 'none', id: 'setName', ph: 'Например: парилка под ключ' })) + '<div class="btns"><button class="btn y" data-a="saveSetOk">Сохранить</button></div>';
+function matSheet() {
+  const o = curObj(), c = calc(), x = c && c.mats.find(y => y.key === MK); if (!x || !x.m) return head('Материал больше не нужен');
+  const m = x.m, ov = o.matOv[MK] || {}, ens = () => (o.matOv[MK] = o.matOv[MK] || {}), fillCat = m.p == null;
+  const autoQ = purch(o, m, x.amt, x.len, null).q, curP = ov.p != null ? ov.p : (o.matP[m.id] != null ? o.matP[m.id] : m.p);
+  const X = () => { const y = calc(); return y && y.mats.find(z => z.key === MK); };
+  let h = head(matName(x), 'нужно ' + matInfo(x).need);
+  h += `<div class="res"><div class="big tn">${out(() => { const y = X(); return y ? (y.cust ? 'материал заказчика' : rub(y.pc.cost)) : ''; })}</div><div class="mute">${out(() => { const y = X(); return y ? 'к закупке: ' + matInfo(y).buy : ''; })}</div></div>`;
+  h += `<div class="g2">${fld('К закупке, ' + x.pc.u, numIn(ov.q, v => { ens().q = v == null ? null : Math.max(0, v); }, { ph: autoQ != null ? String(autoQ) : '', u: x.pc.u, id: 'mq' }))}${fld('Цена, ' + pu(m), numIn(curP, v => { ens().p = v; if (fillCat) { setMatPrice(m.id, v); touchCat(); } }, { u: '₽', ph: 'укажите', id: 'mp' }))}</div>`;
+  h += `<p class="mute small">${fillCat ? 'Цена сохранится и в справочник — для следующих смет.' : 'Цена меняется только в этой смете. Для новых смет — в «Справочнике».'}</p>`;
+  if (m.k === 'roll' && !(m.area > 0)) h += fld('Площадь ' + (m.u === 'упак' ? 'упаковки' : 'рулона') + ' (сохранится в справочник)', numIn(null, v => setMatParam(m.id, 'area', v), { u: 'м²', doc: 'cat' }));
+  if (m.k === 'liquid' && !(m.pack > 0)) h += fld('Фасовка (сохранится в справочник)', numIn(null, v => setMatParam(m.id, 'pack', v), { u: m.cu || 'л', doc: 'cat' }));
+  h += chk('Материал заказчика — не входит в сумму', ov.cust, v => { ens().cust = !!v; }, { re: true });
+  h += '<div class="btns"><button class="btn" data-a="matReset">Сбросить ручные правки</button><button class="btn y" data-a="closeSheet">Готово</button></div>';
+  return h;
+}
+function manMatSheet() {
+  const o = curObj(), mm = o && o.manMats.find(x => x.id === MM); if (!mm) return head('Материал удалён');
+  return head('Свой материал') + fld('Название', txtIn(mm.n, v => { mm.n = v; }, { id: 'mmN', ph: 'Например: саморезы 3,5×35' })) + `<div class="g3">${fld('Кол-во', numIn(mm.q, v => { mm.q = v; }, { id: 'mmQ' }))}${fld('Ед.', txtIn(mm.u, v => { mm.u = v; }, { id: 'mmU', ph: 'шт' }))}${fld('Цена за ед.', numIn(mm.p, v => { mm.p = v; }, { u: '₽', id: 'mmP' }))}</div>` + chk('Материал заказчика — не входит в сумму', mm.cust, v => { mm.cust = !!v; }) + `<div class="btns"><button class="btn del" data-a="delManMat">${ic('trash')} Удалить</button><button class="btn y" data-a="closeSheet">Готово</button></div>`;
+}
+function workSheet() {
+  const w = work(WK); if (!w) return head('Работа удалена');
+  const def = w.custom ? S.cat.cw.find(x => x.code === WK) : null, ov = () => (S.cat.w[WK] = S.cat.w[WK] || {}), base = WMAP[WK];
+  let h = head(w.n, (def ? 'своя работа' : w.code) + ' · ' + (GRN[w.g] || '') + (w.r ? ' · рынок СПб: ' + w.r + ' ₽' : ''));
+  if (def) {
+    h += fld('Название', txtIn(def.n, v => { def.n = v; }, { doc: 'cat', id: 'wN' }));
+    h += `<div class="g2">${fld('Единица', selIn(UNITS.map(u => [u, u]), def.u, v => { def.u = v; if (!srcFor(v).includes(def.src)) def.src = 'man'; }, { doc: 'cat', re: true, id: 'wU' }))}${fld('Группа', selIn(GR, def.g, v => { def.g = v; }, { doc: 'cat', id: 'wG' }))}</div>`;
+    h += fld('Объём по умолчанию', selIn(srcFor(def.u).map(s => [s, SRC[s][0]]), def.src, v => { def.src = v; }, { doc: 'cat', id: 'wS' }));
+  }
+  h += fld('Цена за ' + w.u + ' (для новых смет)', numIn(w.p, v => setWorkPrice(WK, v), { u: '₽', ph: 'укажите', doc: 'cat', id: 'wP' }));
+  if (base && base.p != null && w.p !== base.p) h += `<p class="small mute">По исследованию рынка: ${esc(rub(base.p))}. <button class="lnk" data-a="workReset">Вернуть</button></p>`;
+  h += chk('В избранном', w.fav, v => { ov().fav = !!v; }, { doc: 'cat' }) + chk('Скрыть из выбора работ', w.hide, v => { ov().hide = !!v; }, { doc: 'cat' });
+  return h + `<div class="btns">${def ? `<button class="btn del" data-a="delWork">${ic('trash')} Удалить</button>` : ''}<button class="btn y" data-a="closeSheet">Готово</button></div>`;
+}
+function matCatSheet() {
+  const m = mat(MID); if (!m) return head('Материал удалён');
+  const def = m.custom ? S.cat.cm.find(x => x.id === MID) : null;
+  const setF = f => v => { if (f === 'p') setMatPrice(MID, v); else setMatParam(MID, f, v); };
+  const N = (label, f, u, ph) => fld(label, numIn(m[f], setF(f), { u, ph: ph || '', doc: 'cat' }));
+  let h = head(m.n, (KINDN[m.k] || 'Крепёж') + (m.chk ? ' · ' + m.chk : ''));
+  if (def) h += fld('Название', txtIn(def.n, v => { def.n = v; }, { doc: 'cat', id: 'mN' }));
+  let g = N('Цена, ' + pu(m), 'p', '₽', 'укажите');
+  if (m.k === 'panel') g += N('Рабочая ширина', 'w', 'мм') + N('Полная ширина', 'fw', 'мм') + N('Зазор (планкен, терраса)', 'gap', 'мм', '0') + N('Длина', 'len', 'м');
+  else if (m.k === 'bar' || m.k === 'mold') g += N('Длина', 'len', 'м');
+  else if (m.k === 'sheet') g += N('Площадь листа', 'area', 'м²');
+  else if (m.k === 'roll') g += N('Площадь рулона, упаковки', 'area', 'м²') + N('Нахлёст, множитель', 'ov', '×', '1');
+  else if (m.k === 'liquid') g += N('Расход за слой', 'cons', (m.cu || 'л') + '/м²') + N('Фасовка', 'pack', m.cu || 'л');
+  else if (m.k === 'fast') g += N('Штук в упаковке', 'per', 'шт');
+  h += `<div class="g2">${g}</div>` + (m.r ? `<p class="small mute">Ориентир: ${esc(m.r)}</p>` : '');
+  return h + `<div class="btns">${def ? '<button class="btn del" data-a="delMatCat">Удалить</button>' : '<button class="btn" data-a="matCatReset">Вернуть исходные</button>'}<button class="btn y" data-a="closeSheet">Готово</button></div>`;
+}
+function coefSheet() { const c = S.cat.ck.find(x => x.id === KID); if (!c) return head('Коэффициент удалён'); return head('Свой коэффициент', 'Действует на все работы') + fld('Название', txtIn(c.n, v => { c.n = v; }, { doc: 'cat', id: 'kN' })) + fld('Значение', numIn(c.v, v => { c.v = v == null ? 1 : v; }, { doc: 'cat', u: '×', id: 'kV' })) + `<div class="btns"><button class="btn del" data-a="delCoef">${ic('trash')} Удалить</button><button class="btn y" data-a="closeSheet">Готово</button></div>`; }
+function previewSheet() { const o = curObj(); return o ? head('Смета для заказчика', 'Так она выглядит в PDF') + `<div class="paperwrap"><div class="paper">${docHtml(o)}</div></div><div class="btns">${DL ? `<button class="btn y" data-a="pdf">${ic('file')} PDF</button>` : ''}<button class="btn" data-a="copyTxt">${ic('copy')} Текст</button></div>` : head('Объект удалён'); }
+const copySheet = () => head('Текст сметы', 'Выделите и скопируйте') + `<textarea class="in" id="ctext" readonly aria-label="Текст сметы">${esc(CT)}</textarea><div class="btns"><button class="btn y" data-a="selCopy">Выделить и копировать</button><button class="btn" data-a="closeSheet">Закрыть</button></div>`;
+const restoreSheet = () => head('Вставить копию', 'Вставьте текст резервной копии') + `<textarea class="in" id="rtext" aria-label="Текст копии" placeholder="{&quot;app&quot;:&quot;smeta-plotnika&quot;…"></textarea><div class="btns"><button class="btn y" data-a="restoreTextOk">Восстановить</button></div>`;
+function ask(title, text, okLabel, fn, danger) { ASK = fn; openSheet(() => head(title) + (text ? `<p>${esc(text)}</p>` : '') + `<div class="btns"><button class="btn" data-a="closeSheet">Отмена</button><button class="btn ${danger ? 'del' : 'y'}" data-a="askOk">${esc(okLabel)}</button></div>`); }
+function copyText(t) { const ok = () => toast('Скопировано — вставьте в мессенджер'); const fb = () => { CT = t; openSheet(copySheet); }; try { const p = navigator.clipboard && navigator.clipboard.writeText(t); if (p && p.then) p.then(ok, fb); else fb(); } catch (e) { fb(); } }
+/* листы документов */
+let DK = 'contract', RC = { amount: 0, date: '', purpose: 'adv' };
+function docMiss(o) {
+  const m = []; if (!S.settings.master) m.push('ваше имя (Настройки)'); if (!o.client) m.push('заказчик (данные объекта)');
+  return m.length ? `<div class="note">Не заполнено: ${esc(m.join(', '))}. В документе останутся пустые строки для ручного заполнения.</div>` : '';
+}
+function docSheet() {
+  const o = curObj(); if (!o) return head('Объект удалён');
+  const act = DK === 'act';
+  return head(act ? 'Акт выполненных работ' : 'Договор подряда', act ? 'Работы по смете, итог, оплачено и к оплате' : 'На второй странице — смета (приложение № 1)') + docMiss(o)
+    + `<div class="paperwrap"><div class="paper">${act ? actHtml(o) : contractFull(o)}</div></div><div class="btns">${DL ? `<button class="btn y" data-a="saveDocPdf">${ic('file')} PDF</button>` : ''}<button class="btn" data-a="closeSheet">Закрыть</button></div>${DL ? '' : '<p class="small mute">Сохранение файлов здесь недоступно — откройте приложение в браузере.</p>'}`;
+}
+function receiptSheet() {
+  const o = curObj(); if (!o) return head('Объект удалён');
+  const pays = o.pays.filter(p => nz(p.a) > 0);
+  let h = head('Расписка', 'В получении денег от заказчика');
+  if (pays.length) h += `<h4>Взять из оплат</h4><div class="chips">${pays.map(p => `<button class="chip" data-a="rcPick" data-id="${esc(p.id)}">${esc(rub(p.a))} · ${esc(fdate(p.d))}</button>`).join('')}</div>`;
+  h += `<div class="g2" style="margin-top:12px">${fld('Сумма', numIn(RC.amount, v => { RC.amount = v == null ? 0 : Math.max(0, v); }, { u: '₽', id: 'rcA', doc: 'none', re: true }))}${fld('Дата', `<input class="in" type="date" id="rcD" data-b="${bk(CB, v => { RC.date = v || today(); }, { doc: 'none', re: true })}" value="${esc(RC.date)}">`)}</div>`;
+  h += `<h4>За что</h4><div class="seg">${[['adv', 'Аванс'], ['pay', 'Оплата'], ['fin', 'Расчёт']].map(([k, n]) => `<button class="${RC.purpose === k ? 'on' : ''}" data-a="rcPurpose" data-id="${k}">${n}</button>`).join('')}</div>`;
+  h += docMiss(o) + `<div class="paperwrap" style="margin-top:12px"><div class="paper">${receiptHtml(o, RC)}</div></div>`;
+  const has = o.pays.some(p => Math.round(nz(p.a)) === Math.round(nz(RC.amount)) && p.d === RC.date);
+  return h + `<div class="btns">${DL ? `<button class="btn y" data-a="saveRcPdf">${ic('file')} PDF</button>` : ''}${has || !(RC.amount > 0) ? '' : '<button class="btn" data-a="rcAddPay">Записать в оплаты</button>'}<button class="btn" data-a="closeSheet">Закрыть</button></div>`;
+}
+/* ---------- действия ---------- */
+const ACT = {};
+const go = (view, extra) => { Object.assign(V, extra || {}); V.view = view; render(); window.scrollTo(0, 0); };
+ACT.closeSheet = () => closeSheet();
+ACT.askOk = () => { const f = ASK; ASK = null; closeSheet(); if (f) f(); };
+ACT.nav = t => go(t.dataset.id, { obj: null, room: null });
+ACT.toList = () => go('list', { obj: null, room: null });
+ACT.toObj = () => go('obj', { room: null });
+ACT.openObj = t => { inval(); go('obj', { obj: t.dataset.id, tab: 'rooms', room: null }); };
+ACT.openRoom = t => go('room', { room: t.dataset.id });
+ACT.tab = t => go('obj', { tab: t.dataset.id });
+ACT.ctab = t => go('cat', { ctab: t.dataset.id });
+ACT.tapeTap = () => go('obj', { tab: 'sum', room: null });
+ACT.toggleMe = () => { V.me = !V.me; render(); };
+ACT.newObj = () => {
+  const num = nz(S.settings.nextNum) || 1; S.settings.nextNum = num + 1; touchSet();
+  const o = normObj({ num, upd: Date.now() }); o.rooms.push(normRoom({ name: 'Помещение 1' })); S.objs[o.id] = o; touchObj(o);
+  OI_NEW = true; go('obj', { obj: o.id, tab: 'rooms', room: null }); openSheet(objInfoSheet);
+};
+ACT.objInfo = () => { OI_NEW = false; openSheet(objInfoSheet); };
+ACT.objInfoDone = () => { const o = curObj(); if (o && !String(o.name || '').trim()) { o.name = 'Объект' + (o.num ? ' № ' + o.num : ''); touchObj(o); } const isNew = OI_NEW; OI_NEW = false; if (isNew && o && o.rooms[0]) { V.view = 'room'; V.room = o.rooms[0].id; } closeSheet(); window.scrollTo(0, 0); };
+ACT.oStatus = t => { const o = curObj(); o.status = t.dataset.id; touchObj(o); renderSheet(); };
+ACT.objMenu = () => openSheet(objMenu);
+ACT.dupObj = () => {
+  const o = curObj(); if (!o) return; const c = clone(o); c.id = uid(); c.name = (o.name || 'Объект') + ' — вариант'; c.num = nz(S.settings.nextNum) || 1; S.settings.nextNum = c.num + 1; touchSet();
+  Object.assign(c, { pays: [], adv: null, status: 'смета', demo: false, date: today(), created: Date.now() });
+  c.rooms.forEach(r => { r.id = uid(); r.lines.forEach(l => { l.id = uid(); }); r.ops.forEach(x => { x.id = uid(); }); r.sur.forEach(x => { x.id = uid(); }); });
+  c.extras.forEach(x => { x.id = uid(); }); c.manMats.forEach(x => { x.id = uid(); });
+  S.objs[c.id] = c; touchObj(c); V.obj = c.id; V.tab = 'rooms'; closeSheet(); toast('Создана копия № ' + c.num);
+};
+ACT.delObj = () => { const o = curObj(); if (!o) return; ask('Удалить объект?', (o.name || 'Объект') + ' — смета и оплаты удалятся без возврата.', 'Удалить', () => { const id = o.id; delete S.objs[id]; DELETED['o_' + id] = true; dirty('o_' + id); inval(); go('list', { obj: null, room: null }); toast('Объект удалён'); }, true); };
+ACT.refreshPrices = () => ask('Обновить цены?', 'Цены работ и материалов в этой смете станут такими, как в справочнике сейчас.', 'Обновить', () => {
+  const o = curObj(); if (!o) return;
+  for (const r of o.rooms) for (const l of r.lines) { const w = work(l.code); if (w && w.p != null) l.p = w.p; }
+  o.matP = {}; for (const k of Object.keys(o.matOv)) if (o.matOv[k]) delete o.matOv[k].p;
+  for (const x of ocalc(o).mats) if (x.m) snapMat(o, x.m.id);
+  touchObj(o); render(); toast('Цены обновлены');
+});
+ACT.addRoom = () => { const o = curObj(); const r = normRoom({ name: 'Помещение ' + (o.rooms.filter(x => !x.zone).length + 1) }); o.rooms.push(r); touchObj(o); go('room', { room: r.id }); };
+ACT.addZone = () => { const o = curObj(); const r = normRoom({ name: 'Общее', zone: true }); o.rooms.push(r); touchObj(o); go('room', { room: r.id }); };
+ACT.roomMenu = () => openSheet(roomMenu);
+ACT.renameRoom = () => openSheet(renameSheet);
+ACT.dupRoom = () => { const o = curObj(), r = curRoom(); if (!r) return; const c = clone(r); c.id = uid(); c.name = (r.name || 'Помещение') + ' (копия)'; c.lines.forEach(l => { l.id = uid(); }); c.ops.forEach(x => { x.id = uid(); }); c.sur.forEach(x => { x.id = uid(); }); o.rooms.splice(o.rooms.indexOf(r) + 1, 0, c); touchObj(o); V.room = c.id; closeSheet(); toast('Помещение скопировано'); };
+ACT.delRoom = () => { const o = curObj(), r = curRoom(); if (!r) return; ask('Удалить помещение?', (r.name || 'Помещение') + ' и его работы удалятся.', 'Удалить', () => { o.rooms = o.rooms.filter(x => x !== r); touchObj(o); go('obj', { room: null }); }, true); };
+ACT.saveSet = () => { const r = curRoom(); if (!r || !r.lines.length) { toast('В помещении нет работ'); return; } SETNAME = r.name || ''; openSheet(saveSetSheet); };
+ACT.saveSetOk = () => { const r = curRoom(); if (!r) return; S.cat.sets.push({ id: 'cs_' + uid(), n: SETNAME.trim() || r.name || 'Свой набор', items: r.lines.map(l => [l.code, l.src, l.mat ? { m: l.mat.m } : null]) }); touchCat(); closeSheet(); toast('Набор сохранён'); };
+ACT.addOp = t => { const r = curRoom(), d = t.dataset.id === 'd'; r.ops.push({ id: uid(), t: d ? 'd' : 'w', w: d ? 0.8 : 1.2, h: d ? 2 : 1.4, n: 1 }); touchObj(curObj()); render(); };
+ACT.delOp = t => { const r = curRoom(); r.ops = r.ops.filter(x => x.id !== t.dataset.id); touchObj(curObj()); render(); };
+ACT.addSur = t => { const r = curRoom(); r.sur.push({ id: uid(), t: t.dataset.id, a: null, b: null, h: null }); touchObj(curObj()); render(); };
+ACT.delSur = t => { const r = curRoom(); r.sur = r.sur.filter(x => x.id !== t.dataset.id); touchObj(curObj()); render(); };
+ACT.surType = t => { const s = curRoom().sur.find(x => x.id === t.dataset.id); if (s) { s.t = s.t === 'tri' ? 'trap' : 'tri'; touchObj(curObj()); render(); } };
+ACT.pickWork = () => { PQ = { q: '', g: '', done: {} }; openSheet(pickSheet); };
+ACT.pickG = t => { PQ.g = t.dataset.id; PQ.q = ''; renderSheet(0); };
+ACT.addWork = t => {
+  const o = curObj(), r = curRoom(), code = t.dataset.id; if (!o || !r) return; const l = addLine(o, r, code); if (!l) return;
+  PQ.done[code] = (PQ.done[code] || 0) + 1; S.cat.recent = [code].concat(S.cat.recent.filter(x => x !== code)).slice(0, 12);
+  touchObj(o); touchCat(); const y = lineC(r.id, l.id); toast('Добавлено: ' + shortN(l.n) + (y ? ' — ' + rub(y.sum) : '')); render(); renderSheet();
+};
+ACT.favWork = t => { const code = t.dataset.id, cur = S.cat.w[code] || {}; S.cat.w[code] = Object.assign({}, cur, { fav: !cur.fav }); touchCat(); const el = $('#wl'); if (el) el.innerHTML = wlHtml(); };
+ACT.pickSet = () => openSheet(setSheet);
+ACT.addSet = t => { const o = curObj(), r = curRoom(), s = allSets().find(x => x.id === t.dataset.id); if (!o || !r || !s) return; const n = applySet(o, r, s); touchObj(o); closeSheet(); toast('Добавлено работ: ' + n); };
+ACT.editLine = t => { LC = { rid: V.room, lid: t.dataset.id }; openSheet(lineSheet); };
+ACT.lsrc = t => {
+  const o = curObj(), l = curLine(); if (!l) return; const w = lineWork(l), prev = l.src, nx = t.dataset.id; if (prev === nx) return;
+  if (nx === 'man') { const y = lineC(LC.rid, l.id); l.q = y ? y.qty : 0; }
+  l.src = nx; const ce = coef('ceil');
+  if (applies(ce, w)) { if (nx === 'ceil' && !l.k.includes('ceil')) l.k.push('ceil'); if (prev === 'ceil' && nx !== 'ceil') l.k = l.k.filter(x => x !== 'ceil'); }
+  touchObj(o); rerenderAll();
+};
+ACT.lk = t => { const l = curLine(); if (!l) return; const id = t.dataset.id; l.k = l.k.includes(id) ? l.k.filter(x => x !== id) : l.k.concat(id); touchObj(curObj()); rerenderAll(); };
+ACT.llay = t => { const l = curLine(); if (!l || !l.mat) return; l.mat.lay = t.dataset.id; touchObj(curObj()); rerenderAll(); };
+ACT.lfix = t => { const l = curLine(); if (!l || !l.mat) return; l.mat.fix = t.dataset.id; snapMat(curObj(), l.mat.fix === 'c' ? 'kl100' : 'gv100'); touchObj(curObj()); rerenderAll(); };
+ACT.lpReset = () => { const l = curLine(); if (!l) return; const w = work(l.code); if (w) l.p = w.p; touchObj(curObj()); rerenderAll(); };
+ACT.delLine = () => { const o = curObj(), r = o && o.rooms.find(x => x.id === LC.rid); if (!r) return; const i = r.lines.findIndex(x => x.id === LC.lid); if (i < 0) return; const del = r.lines.splice(i, 1)[0]; touchObj(o); closeSheet(); toast('Работа удалена', 'Вернуть', () => { r.lines.splice(Math.min(i, r.lines.length), 0, del); touchObj(o); render(); }); };
+ACT.dupLine = () => { const o = curObj(), r = o && o.rooms.find(x => x.id === LC.rid), l = curLine(); if (!r || !l) return; const c = clone(l); c.id = uid(); r.lines.splice(r.lines.indexOf(l) + 1, 0, c); touchObj(o); closeSheet(); toast('Копия добавлена'); };
+ACT.editMat = t => { MK = t.dataset.id; openSheet(matSheet); };
+ACT.matReset = () => { const o = curObj(); delete o.matOv[MK]; touchObj(o); rerenderAll(); };
+ACT.addManMat = () => { const o = curObj(); const mm = { id: uid(), n: '', u: 'шт', q: 1, p: null, cust: false }; o.manMats.push(mm); touchObj(o); MM = mm.id; openSheet(manMatSheet); };
+ACT.editManMat = t => { MM = t.dataset.id; openSheet(manMatSheet); };
+ACT.delManMat = () => { const o = curObj(); o.manMats = o.manMats.filter(x => x.id !== MM); touchObj(o); closeSheet(); };
+ACT.addEx = t => {
+  const o = curObj(), k = t.dataset.id, s = S.settings, e = { id: uid(), n: (EXP.find(x => x.k === k) || {}).n || 'Расход', a: null, km: null, rate: null };
+  if (k === 'zamer') e.a = nz(s.zamer) || null; if (k === 'buy') e.a = nz(s.buyFee) || null; if (k === 'trash') { const w = work('Д9'); e.a = w && w.p != null ? w.p : null; }
+  if (k === 'km') { e.km = 0; e.rate = nz(s.kmRate); }
+  if (k === 'fuel') { const c = calc(), b = c ? c.worksNet + c.minAdd : 0; e.days = nz(o.myDays) > 0 ? o.myDays : (nz(s.dayRate) > 0 && b > 0 ? Math.max(1, up(b / s.dayRate)) : 1); e.rate = nz(s.fuelDay); }
+  o.extras.push(e); touchObj(o); render(); if (k === 'fuel' && !nz(s.fuelDay)) toast('Укажите ₽ в день — или один раз в «Настройках»');
+};
+ACT.delEx = t => { const o = curObj(); o.extras = o.extras.filter(x => x.id !== t.dataset.id); touchObj(o); render(); };
+ACT.addPay = () => { const o = curObj(), c = calc(); o.pays.push({ id: uid(), d: today(), a: Math.max(0, o.pays.length ? c.rest : c.adv), c: o.pays.length ? '' : 'Аванс' }); touchObj(o); render(); };
+ACT.delPay = t => { const o = curObj(); o.pays = o.pays.filter(x => x.id !== t.dataset.id); touchObj(o); render(); };
+ACT.copyTxt = () => { const o = curObj(); if (o) copyText(clientText(o)); };
+ACT.preview = () => openSheet(previewSheet);
+ACT.selCopy = () => { const ta = $('#ctext'); if (!ta) return; ta.focus(); ta.select(); try { ta.setSelectionRange(0, ta.value.length); } catch (e) { /* старый браузер */ } let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } toast(ok ? 'Скопировано' : 'Текст выделен — нажмите «Копировать»'); };
+ACT.pdf = () => { const o = curObj(); if (!o) return; if (!DL) { openSheet(previewSheet); return; } return saveDoc(docHtml(o), fileBase(o, 'Смета')); };
+ACT.ctabNoop = () => {};
+ACT.editWork = t => { WK = t.dataset.id; openSheet(workSheet); };
+ACT.newWork = () => { const code = 'U' + uid().slice(-6); S.cat.cw.push({ code, g: 'О', n: 'Своя работа ' + (S.cat.cw.length + 1), u: 'м²', p: null, r: '', src: 'walls', mat: null, custom: true }); touchCat(); WK = code; openSheet(workSheet); };
+ACT.workReset = () => { if (S.cat.w[WK]) delete S.cat.w[WK].p; touchCat(); rerenderAll(); };
+ACT.delWork = () => ask('Удалить свою работу?', 'В уже сделанных сметах строки останутся.', 'Удалить', () => { S.cat.cw = S.cat.cw.filter(x => x.code !== WK); delete S.cat.w[WK]; S.cat.recent = S.cat.recent.filter(x => x !== WK); touchCat(); render(); }, true);
+ACT.editMatCat = t => { MID = t.dataset.id; openSheet(matCatSheet); };
+ACT.matCatReset = () => { delete S.cat.m[MID]; touchCat(); rerenderAll(); };
+ACT.delMatCat = () => ask('Удалить материал?', '', 'Удалить', () => { S.cat.cm = S.cat.cm.filter(x => x.id !== MID); touchCat(); render(); }, true);
+ACT.newMat = () => openSheet(() => head('Свой материал', 'Выберите вид') + `<div class="stackb">${Object.entries(KINDN).map(([k, n]) => `<button class="btn" data-a="newMatK" data-id="${k}">${esc(n)}</button>`).join('')}</div>`);
+ACT.newMatK = t => { const k = t.dataset.id, id = 'cm_' + uid(); const d = Object.assign({ id, c: 'own', k, n: 'Свой материал: ' + lcf(KINDN[k]), p: null, custom: true }, { panel: { w: 90, fw: 96, gap: 0, len: 3 }, bar: { len: 3 }, mold: { len: 2.5 }, sheet: { area: 3.125 }, roll: { area: 10, ov: 1.1, u: 'рулон' }, liquid: { cons: 0.1, cu: 'л', pack: null } }[k] || {}); S.cat.cm.push(d); touchCat(); MID = id; openSheet(matCatSheet); };
+ACT.newCoef = () => { const id = 'ck_' + uid(); S.cat.ck.push({ id, n: 'Свой коэффициент', v: 1.1, g: '*', custom: true }); touchCat(); KID = id; openSheet(coefSheet); };
+ACT.editCoef = t => { KID = t.dataset.id; openSheet(coefSheet); };
+ACT.delCoef = () => { S.cat.ck = S.cat.ck.filter(x => x.id !== KID); touchCat(); closeSheet(); };
+ACT.delSet = t => { S.cat.sets = S.cat.sets.filter(x => x.id !== t.dataset.id); touchCat(); render(); };
+ACT.resetCat = () => ask('Сбросить цены?', 'Цены работ, материалов и коэффициенты вернутся к исходным. Свои работы, материалы, избранное и наборы останутся. Готовые сметы не изменятся.', 'Сбросить', () => { for (const k of Object.keys(S.cat.w)) delete S.cat.w[k].p; S.cat.m = {}; S.cat.k = {}; touchCat(); render(); toast('Цены сброшены'); }, true);
+ACT.setRound = t => { S.settings.round = Number(t.dataset.id) || 0; touchSet(); render(); };
+ACT.setBasis = t => { S.settings.basis = t.dataset.id === 'w' ? 'w' : 'f'; touchSet(); render(); };
+ACT.demo = () => { makeDemo(); render(); toast('Пример добавлен в список смет'); };
+const backupData = () => JSON.stringify({ app: 'smeta-plotnika', v: 1, at: new Date().toISOString(), settings: S.settings, cat: S.cat, objs: S.objs });
+ACT.backup = async () => { const data = backupData(); if (DL) { try { await DL.save({ filename: 'smeta-plotnika-' + today() + '.json', data }); toast('Копия сохранена'); return; } catch (e) { if (e && e.code === 'declined') return; } } copyText(data); };
+ACT.restore = () => $('#fileIn').click();
+ACT.restoreText = () => openSheet(restoreSheet);
+ACT.restoreTextOk = () => { let d = null; try { d = JSON.parse(($('#rtext') || {}).value || ''); } catch (e) { d = null; } confirmRestore(d); };
+function confirmRestore(d) { if (!d || d.app !== 'smeta-plotnika' || !d.objs) { toast('Это не резервная копия «Сметы плотника»'); return; } ask('Восстановить данные?', 'Текущие сметы и справочник заменятся копией (' + Object.keys(d.objs).length + ' ' + plural(Object.keys(d.objs).length, 'объект', 'объекта', 'объектов') + ').', 'Восстановить', () => applyBackup(d)); }
+function applyBackup(d) {
+  for (const id of Object.keys(S.objs)) if (!d.objs[id]) { DELETED['o_' + id] = true; DIRTY['o_' + id] = ++REV; }
+  S.settings = normSettings(d.settings); S.cat = normCat(d.cat); S.objs = {};
+  for (const [id, o] of Object.entries(d.objs)) { S.objs[id] = normObj(o); delete DELETED['o_' + id]; DIRTY['o_' + id] = ++REV; }
+  S.settings.upd = Date.now(); S.cat.upd = Date.now(); DIRTY.settings = ++REV; DIRTY.catalog = ++REV;
+  inval(); saveLocalNow(); schedPush(300); go('list', { obj: null, room: null }); toast('Данные восстановлены');
+}
+
+ACT.docFixed = t => { const o = curObj(); o.docs.fixed = t.dataset.id === '1'; touchObj(o); render(); };
+ACT.docContract = () => { DK = 'contract'; openSheet(docSheet); };
+ACT.docAct = () => { DK = 'act'; openSheet(docSheet); };
+ACT.saveDocPdf = () => { const o = curObj(); if (!o) return; return DK === 'act' ? saveDoc(actHtml(o), fileBase(o, 'Акт')) : saveDoc(contractFull(o), fileBase(o, 'Договор')); };
+ACT.docReceipt = () => { const o = curObj(), c = calc(), last = o.pays.length ? o.pays[o.pays.length - 1] : null; RC = last ? { amount: nz(last.a), date: last.d || today(), purpose: o.pays.length === 1 ? 'adv' : 'pay' } : { amount: c ? c.adv : 0, date: today(), purpose: 'adv' }; openSheet(receiptSheet); };
+ACT.rcPick = t => { const p = curObj().pays.find(x => x.id === t.dataset.id); if (p) { RC.amount = nz(p.a); RC.date = p.d || today(); } renderSheet(); };
+ACT.rcPurpose = t => { RC.purpose = t.dataset.id; renderSheet(); };
+ACT.rcAddPay = () => { const o = curObj(); o.pays.push({ id: uid(), d: RC.date || today(), a: Math.round(nz(RC.amount)), c: { adv: 'Аванс', pay: 'Оплата', fin: 'Окончательный расчёт' }[RC.purpose] || '' }); touchObj(o); render(); renderSheet(); toast('Оплата записана'); };
+ACT.saveRcPdf = () => { const o = curObj(); if (!o) return; return saveDoc(receiptHtml(o, RC), fileBase(o, 'Расписка') + ' ' + fdate(RC.date || today())); };
+
+/* ---------- события ---------- */
+function afterChange(b) { const d = b.doc || 'obj'; if (d === 'obj') touchObj(curObj()); else if (d === 'set') touchSet(); else if (d === 'cat') touchCat(); }
+document.addEventListener('input', e => { const el = e.target; if (!el.dataset || !el.dataset.b || el.type === 'checkbox' || el.tagName === 'SELECT') return; const b = BV[el.dataset.b] || BS[el.dataset.b]; if (!b) return; try { b.set(b.num ? pnum(el.value) : el.value); } catch (er) { console.error(er); } afterChange(b); updateOuts(); });
+document.addEventListener('change', e => { const el = e.target; if (!el.dataset || !el.dataset.b) return; const b = BV[el.dataset.b] || BS[el.dataset.b]; if (!b) return; if (el.type === 'checkbox' || el.tagName === 'SELECT') { try { b.set(el.type === 'checkbox' ? el.checked : el.value); } catch (er) { console.error(er); } afterChange(b); updateOuts(); } if (b.re) rerenderAll(); });
+document.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t || t.matches('input,select,textarea')) return; const f = ACT[t.dataset.a]; if (!f) return; e.preventDefault(); try { const r = f(t, e); if (r && r.catch) r.catch(er => { console.error(er); toast('Ошибка: ' + (er && er.message)); }); } catch (er) { console.error(er); toast('Ошибка: ' + (er && er.message)); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && SH) { closeSheet(); return; } const t = e.target; if ((e.key === 'Enter' || e.key === ' ') && t.matches && t.matches('[role=button][data-a]')) { e.preventDefault(); t.click(); } });
+$('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeSheet(); });
+$('#tact').addEventListener('click', () => { const f = TA; TA = null; $('#toast').classList.remove('show'); if (f) f(); });
+$('#fileIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const rd = new FileReader(); rd.onload = () => { let d = null; try { d = JSON.parse(rd.result); } catch (er) { d = null; } confirmRestore(d); }; rd.readAsText(f); });
+const coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+const isField = el => el && el.matches && el.matches('input:not([type=checkbox]):not([type=file]):not([type=date]),textarea');
+document.addEventListener('focusin', e => { if (coarse && isField(e.target)) document.body.classList.add('kb'); });
+document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) document.body.classList.remove('kb'); }, 80));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveLocalNow(); push(); } });
+window.addEventListener('pagehide', saveLocalNow);
+
+/* ---------- версия для телефона (устанавливаемое веб-приложение) ---------- */
+const PWA = !!window.SMETA_PWA;
+const PWA_URL = 'https://a89532425003-ship-it.github.io/smeta/';
+let INSTALL = null, FILE = null;
+const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.txt', { type: 'text/plain' })] })); } catch (e) { return false; } };
+const fsize = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' КБ' : fq(n / 1048576, 1) + ' МБ';
+const nativeDL = { save: ({ filename, data }) => new Promise((res, rej) => {
+  const type = /\.pdf$/i.test(filename) ? 'application/pdf' : /\.json$/i.test(filename) ? 'application/json' : /\.html?$/i.test(filename) ? 'text/html' : 'text/plain';
+  let blob = data instanceof Blob ? data : new Blob([data], { type }); if (blob.type !== type) blob = new Blob([blob], { type });
+  FILE = { name: filename, blob, res, rej }; openSheet(fileSheet);
+}) };
+function fileSheet() {
+  if (!FILE) return head('Файл');
+  const sh = canShareFiles();
+  return head('Файл готов', FILE.name + ' · ' + fsize(FILE.blob.size)) + `<div class="stackb">${sh ? '<button class="btn y" data-a="fileShare">Отправить: WhatsApp, Telegram, почта</button>' : ''}<button class="btn${sh ? '' : ' y'}" data-a="fileSave">Сохранить в телефон</button><button class="btn" data-a="fileClose">Закрыть</button></div><p class="small mute">«Сохранить» кладёт файл в папку «Загрузки».</p>`;
+}
+ACT.fileShare = () => { if (!FILE) return; const F = FILE, f = new File([F.blob], F.name, { type: F.blob.type }); navigator.share({ files: [f], title: F.name }).then(() => { F.res({ status: 'saved' }); FILE = null; closeSheet(); }).catch(e => { if (!e || e.name !== 'AbortError') toast('Не удалось отправить — сохраните файл'); }); };
+ACT.fileSave = () => { if (!FILE) return; const F = FILE, url = URL.createObjectURL(F.blob), a = document.createElement('a'); a.href = url; a.download = F.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); F.res({ status: 'saved' }); FILE = null; closeSheet(); toast('Файл сохранён в «Загрузки»'); };
+ACT.fileClose = () => { if (FILE) { FILE.rej({ code: 'declined' }); FILE = null; } closeSheet(); };
+const installHelp = () => head('Установка на телефон') + '<p>В Chrome нажмите меню ⋮ (вверху справа) → «Установить приложение» или «Добавить на главный экран». Значок «Смета» появится среди приложений и будет работать без интернета.</p><div class="btns"><button class="btn y" data-a="closeSheet">Понятно</button></div>';
+ACT.install = async () => { if (!INSTALL) { openSheet(installHelp); return; } const ev = INSTALL; INSTALL = null; try { ev.prompt(); await ev.userChoice; } catch (e) { /* отказ от установки */ } render(); };
+ACT.copyPwaUrl = () => copyText(PWA_URL);
+function phoneCard() {
+  if (PWA) return isStandalone() ? '' : '<section class="card"><h2>Приложение на телефон</h2><p class="small">Установите значком: будет открываться без браузера и работать без интернета.</p><button class="btn y w" data-a="install">Установить на телефон</button></section>';
+  return `<section class="card"><h2>Версия для телефона</h2><p class="small">Ставится значком на Android, работает без интернета, PDF сохраняется в телефон. Откройте ссылку в Chrome и выберите «Установить приложение».</p><p><a href="${PWA_URL}" target="_blank" rel="noopener">${PWA_URL}</a></p><div class="btns"><button class="btn" data-a="copyPwaUrl">${ic('copy')} Скопировать ссылку</button></div><p class="small mute">Сметы переносятся так: здесь «Сохранить копию», там «Восстановить из файла» или «Вставить копию текстом».</p></section>`;
+}
+function pwaBoot() {
+  DL = nativeDL; setSync('phone');
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* нет API */ }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL = e; if (!SH && (V.view === 'list' || V.view === 'set')) render(); });
+  window.addEventListener('appinstalled', () => { INSTALL = null; toast('Приложение установлено'); if (!SH) render(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').then(reg => { reg.addEventListener('updatefound', () => { const nw = reg.installing; if (nw) nw.addEventListener('statechange', () => { if (nw.state === 'activated' && navigator.serviceWorker.controller) toast('Приложение обновлено', 'Перезапустить', () => location.reload()); }); }); }).catch(() => {});
+}
+
+/* ---------- запуск ---------- */
+function waitClaude() { let n = 0; const tick = () => { if (window.claude && typeof window.claude.use === 'function') cloudInit(); else if (++n < 20) setTimeout(tick, 250); else setSync('local'); }; tick(); }
+function start(data) {
+  try { if (data && data.V) Object.assign(V, data.V); } catch (e) { /* нет снимка */ }
+  if (!loadLocal()) makeDemo();
+  if (V.obj && !S.objs[V.obj]) { V.view = 'list'; V.obj = null; V.room = null; }
+  if (PWA) pwaBoot();
+  render(); if (!PWA) waitClaude();
+}
+const HOT = window.claude && window.claude.hot;
+try { if (HOT && HOT.snapshot) HOT.snapshot(() => ({ V: { view: V.view, obj: V.obj, room: V.room, tab: V.tab, ctab: V.ctab } })); } catch (e) { /* без горячей перезагрузки */ }
+if (HOT && HOT.ready) HOT.ready(start); else start((HOT && HOT.data) || {});
+})();
+</script>
+</body>
+</html>
