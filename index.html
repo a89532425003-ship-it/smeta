@@ -164,6 +164,8 @@ textarea.in{min-height:180px;font-size:15px;resize:vertical}
 .mr .sum{font-size:18px}
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}
 .kv b{font:700 17px "Fira Sans Condensed",sans-serif;white-space:nowrap}
+.kv.sub{padding:2px 0 2px 12px;border-bottom:0;color:var(--mute);font-size:14px}
+.kv.sub b{font:500 15px "Fira Sans Condensed",sans-serif;color:var(--mute)}
 .tot .lbl{font-weight:600;color:var(--mute)}
 .tot .xl{font-size:clamp(40px,12vw,56px);font-weight:700;line-height:1;margin:4px 0 10px}
 .exr,.pr{display:grid;grid-template-columns:minmax(0,1fr) 132px 44px;gap:6px;align-items:center;margin:0 0 10px}
@@ -470,6 +472,19 @@ function purch(o, m, amt, len, ov) {
 const exAmt = e => e.days != null ? Math.round(nz(e.days) * nz(e.rate)) : e.km != null ? Math.round(nz(e.km) * nz(e.rate)) : nz(e.a);
 const exLabel = e => (e.n || 'Доп. расход') + (e.days != null ? ' (' + fq(e.days) + ' ' + plural(nz(e.days), 'день', 'дня', 'дней') + ' × ' + rub(e.rate) + ')' : e.km != null ? ' (' + fq(e.km) + ' км × ' + rub(e.rate) + ')' : '');
 const MORD = ['clad', 'floor', 'deck', 'bar', 'sheet', 'ins', 'film', 'fast', 'liq', 'mold', 'own'];
+/* аванс: по правилу (проценты из «Настроек») или по договорённости; части — для расшифровки в документах */
+function advRuleParts(matSum, wb, extras, st, disc, minAdd) {
+  const pm = nz(st.pm), pw = nz(st.pw), ex = extras.filter(x => x.a > 0), exSum = ex.reduce((s, x) => s + x.a, 0), P = [];
+  if (pm > 0 && matSum > 0) P.push({ k: 'mat', pct: pm, base: matSum, a: Math.round(matSum * pm / 100) });
+  if (pw > 0 && wb > 0) P.push({ k: 'work', pct: pw, base: wb, a: Math.round(wb * pw / 100), disc: disc > 0, min: minAdd > 0 });
+  if (pw > 0 && exSum > 0) P.push({ k: 'ex', pct: pw, base: exSum, a: Math.round(exSum * pw / 100), what: ex.map(x => lcf(x.e.n || 'расход')) });
+  return P;
+}
+function advManParts(a, matSum, exSum) { const P = [], m = Math.min(Math.max(0, a), matSum); if (m > 0) P.push({ k: 'mat', man: true, a: m }); if (a - m > 0) P.push({ k: 'work', man: true, ex: exSum > 0, a: a - m }); return P; }
+const advNm = p => p.man ? (p.k === 'mat' ? 'на материалы' : 'в счёт работ' + (p.ex ? ' и доп. расходов' : '')) : p.k === 'mat' ? 'материалы' : p.k === 'work' ? 'работы' + (p.disc ? ' со скидкой' : '') + (p.min ? ' с доплатой до минимального заказа' : '') : 'доп. расходы' + (p.what && p.what.length ? ': ' + p.what.join(', ') : '');
+const advDet = p => p.man ? '' : fq(p.pct) + ' %' + (p.pct === 100 ? '' : ' от ' + rub(p.base));
+const advLbl = p => advNm(p) + (advDet(p) ? ' (' + advDet(p) + ')' : '');
+const advTxt = c => c.advParts.map(p => advLbl(p) + ' — ' + rub(p.a)).join('; ');
 function ocalc(o) {
   const st = S.settings;
   const rooms = o.rooms.map(r => { const M = metrics(r); const lines = r.lines.map(l => lcalc(l, M)); let sum = 0, grey = 0; for (const c of lines) { if (c.l.grey) grey += c.sum; else sum += c.sum; } return { r, M, lines, sum, grey }; });
@@ -485,9 +500,10 @@ function ocalc(o) {
   const minO = nz(st.minOrder), minAdd = (minO > 0 && works > 0 && worksNet < minO) ? minO - worksNet : 0;
   const extras = o.extras.map(e => ({ e, a: exAmt(e) })); const exSum = extras.reduce((s, x) => s + x.a, 0);
   const raw = worksNet + minAdd + exSum + matSum, rd = nz(st.round), total = rd > 0 ? Math.round(raw / rd) * rd : raw;
-  const advAuto = Math.round(matSum * nz(st.pm) / 100 + (worksNet + minAdd + exSum) * nz(st.pw) / 100);
-  const adv = o.adv != null ? o.adv : advAuto, paid = o.pays.reduce((s, p) => s + nz(p.a), 0);
-  return { rooms, mats, matSum, matMissing, works, grey, workMissing, disc, worksNet, minAdd, extras, exSum, raw, total, roundD: total - raw, advAuto, adv, paid, rest: total - paid };
+  const advRule = advRuleParts(matSum, worksNet + minAdd, extras, st, disc, minAdd), advAuto = advRule.reduce((s, p) => s + p.a, 0);
+  const advMan = o.adv != null && Math.round(nz(o.adv)) !== advAuto, adv = advMan ? Math.round(nz(o.adv)) : advAuto, advParts = advMan ? advManParts(adv, matSum, exSum) : advRule;
+  const paid = o.pays.reduce((s, p) => s + nz(p.a), 0);
+  return { rooms, mats, matSum, matMissing, works, grey, workMissing, disc, worksNet, minAdd, extras, exSum, raw, total, roundD: total - raw, advRule, advAuto, advMan, advParts, adv, paid, rest: total - paid };
 }
 function calc() { const o = curObj(); if (!o) return null; if (!CC || CC.id !== o.id) CC = { id: o.id, c: ocalc(o) }; return CC.c; }
 const roomC = rid => { const c = calc(); return c ? c.rooms.find(R => R.r.id === rid) : null; };
@@ -507,8 +523,8 @@ const applySet = (o, r, set) => set.items.reduce((n, it) => n + (addLine(o, r, i
 function normSettings(s) { const r = Object.assign({}, DEF, s || {}); for (const k of Object.keys(DEF)) if (typeof DEF[k] === 'number' && typeof r[k] !== 'number') r[k] = DEF[k]; return r; }
 function normCat(c) { const e = emptyCat(); c = c || {}; for (const k of Object.keys(e)) if (c[k] != null && typeof c[k] === typeof e[k]) e[k] = c[k]; return e; }
 function normRoom(r) {
-  r = Object.assign({ id: uid(), name: 'Помещение', zone: false, L: null, W: null, H: null, dep: null, ops: [], sur: [], lines: [] }, r || {});
-  ['ops', 'sur', 'lines'].forEach(k => { if (!Array.isArray(r[k])) r[k] = []; });
+  r = Object.assign({ id: uid(), name: 'Помещение', zone: false, L: null, W: null, H: null, dep: null, ops: [], sur: [], lines: [], batches: [] }, r || {});
+  ['ops', 'sur', 'lines', 'batches'].forEach(k => { if (!Array.isArray(r[k])) r[k] = []; });
   r.lines = r.lines.map(l => { l = Object.assign({ id: uid(), code: '', src: 'man', q: 0, p: null, k: [], grey: false, note: '', mat: null }, l); if (!Array.isArray(l.k)) l.k = []; return l; });
   return r;
 }
@@ -640,6 +656,13 @@ const nav = cur => `<nav class="nav">${[['list', 'Сметы', 'objs'], ['cat', 
 const head = (title, sub) => `<div class="shead"><div class="sp"><h3>${esc(title)}</h3>${sub ? `<div class="mute small">${esc(sub)}</div>` : ''}</div><button class="ib" data-a="closeSheet" aria-label="Закрыть">${ic('x')}</button></div>`;
 const stCls = s => s === 'в работе' ? 'w' : s === 'закрыт' ? 'c' : '';
 const dimsTxt = r => (r.L && r.W) ? ' (' + fq(r.L) + ' × ' + fq(r.W) + (r.H ? ' × ' + fq(r.H) : '') + ' м)' : '';
+function advRowsHtml(o, c0, C) {
+  const s = S.settings, keys = [];
+  if (nz(s.pm) > 0 && c0.mats.some(x => !x.cust)) keys.push('mat');
+  if (nz(s.pw) > 0) { keys.push('work'); if (o.extras.length) keys.push('ex'); }
+  const part = k => C().advRule.find(x => x.k === k) || { k, pct: k === 'mat' ? nz(s.pm) : nz(s.pw), base: 0, a: 0, what: [] };
+  return keys.map(k => `<div class="kv sub"><span>${out(() => advLbl(part(k)))}</span><b>${out(() => rub(part(k).a))}</b></div>`).join('');
+}
 const tapeBar = () => `<button class="tape" data-a="tapeTap" aria-label="Открыть итог"><span class="in2"><span class="sp"><span class="lbl">Итого по смете</span><span class="d2">${out(() => { const c = calc(); return c ? 'работы ' + grp(String(Math.round(c.worksNet + c.minAdd))) + ' · материалы ' + grp(String(Math.round(c.matSum))) : ''; })}</span></span><span class="big tn">${out(() => { const c = calc(); return c ? rub(c.total) : ''; })}</span></span></button>`;
 
 /* ---------- экраны ---------- */
@@ -744,7 +767,7 @@ ${c0.matMissing ? `<p class="small mute">* без ${c0.matMissing} ${plural(c0.m
 <section class="card"><h2>Заказчику</h2><div class="btns">${DL ? `<button class="btn y" data-a="pdf">${ic('file')} PDF</button>` : ''}<button class="btn${DL ? '' : ' y'}" data-a="copyTxt">${ic('copy')} Текст</button><button class="btn" data-a="preview">${ic('eye')} Посмотреть</button></div><p class="small mute">Себестоимость и режим «Себе» в смету заказчику не попадают.</p></section>
 <section class="card"><h2>Документы</h2><div class="g2">${fld('Дата договора', dateIn(o.docs.cdate, v => { o.docs.cdate = v || ''; }, 'dC'))}${fld('Начало работ', dateIn(o.docs.start, v => { o.docs.start = v || ''; }, 'dS'))}${fld('Окончание работ', dateIn(o.docs.end, v => { o.docs.end = v || ''; }, 'dE'))}</div><h4>Цена по смете</h4><div class="seg">${[[1, 'Твёрдая'], [0, 'Приблизительная']].map(([v, n]) => `<button class="${(o.docs.fixed ? 1 : 0) === v ? 'on' : ''}" data-a="docFixed" data-id="${v}">${n}</button>`).join('')}</div><div style="margin-top:12px">${fld('Паспорт или реквизиты заказчика', txtIn(o.docs.creq, v => { o.docs.creq = v; }, { id: 'dReq', ph: 'Необязательно: паспорт, адрес регистрации' }))}</div><div class="btns"><button class="btn y" data-a="docContract">${ic('file')} Договор</button><button class="btn" data-a="docAct">${ic('file')} Акт</button><button class="btn" data-a="docReceipt">${ic('file')} Расписка</button></div><p class="small mute">Шаблоны общего вида: перед подписанием прочитайте и при необходимости покажите юристу. Ваши реквизиты и город — в «Настройках».</p></section>
 <section class="card"><h2>Доп. расходы и скидка</h2>${exRows}<div class="chips">${EXP.map(x => `<button class="chip" data-a="addEx" data-id="${x.k}">+ ${esc(x.n)}</button>`).join('')}</div><div class="g2" style="margin-top:12px">${fld('Скидка на работы', numIn(o.disc, v => { o.disc = v == null ? 0 : Math.min(100, Math.max(0, v)); }, { u: '%', ph: '0', re: true, id: 'oDisc' }))}</div></section>
-<section class="card"><h2>Аванс и оплаты</h2>${kv('Аванс по правилу', out(() => rub(C().advAuto)))}<p class="small mute">материалы ${esc(fq(s.pm))} % + работы и доп. расходы ${esc(fq(s.pw))} %</p>${fld('Аванс в смете (если нужен другой)', numIn(o.adv, v => { o.adv = v; }, { u: '₽', ph: fin(c0.advAuto), id: 'oAdv' }))}${pays}<button class="btn w" data-a="addPay">${ic('plus')} Оплата</button>${kv('Оплачено', out(() => rub(C().paid)))}${kv('Остаток', out(() => rub(C().rest)))}</section>
+<section class="card"><h2>Аванс и оплаты</h2>${kv('Аванс по правилу', out(() => rub(C().advAuto)))}${advRowsHtml(o, c0, C)}<p class="small mute">Проценты аванса — в «Настройках». В смете, договоре и расписке аванс печатается с расшифровкой.</p>${fld('Аванс в смете (если нужен другой)', numIn(o.adv, v => { o.adv = v; }, { u: '₽', ph: fin(c0.advAuto), id: 'oAdv' }))}<p class="small" id="advMan" style="margin:-4px 0 8px">${out(() => { const c = C(); return c.advMan ? 'В смету и договор пойдёт ' + rub(c.adv) + (c.advParts.length ? ': ' + advTxt(c) : '') + '.' : ''; })}</p>${pays}<button class="btn w" data-a="addPay">${ic('plus')} Оплата</button>${kv('Оплачено', out(() => rub(C().paid)))}${kv('Остаток', out(() => rub(C().rest)))}</section>
 <section class="card me"><button class="mehead" data-a="toggleMe" aria-expanded="${V.me}"><h2>Себе</h2><span class="mute small sp">заказчик не увидит</span><span aria-hidden="true">${V.me ? '▴' : '▾'}</span></button>${V.me ? `<p>${out(() => { const c = C(), b = c.worksNet + c.minAdd, d = nz(s.dayRate) > 0 ? b / s.dayRate : 0; return 'Работы на ' + rub(b) + ' — это ≈ ' + fq(d, 1) + ' ' + plural(Math.round(d), 'день', 'дня', 'дней') + ' по ставке ' + rub(s.dayRate) + ' в день.'; })}</p>${fld('Дней по моей оценке', numIn(o.myDays, v => { o.myDays = v; }, { u: 'дн.', ph: '0', id: 'oDays' }))}<p class="big tn" style="font-size:30px;margin:4px 0">${out(() => { const c = C(); return nz(o.myDays) > 0 ? rub((c.worksNet + c.minAdd) / o.myDays) + ' в день' : '—'; })}</p><p class="small mute">Материалы сюда не входят. Ставку меняйте в «Настройках».</p>` : ''}</section>`;
 }
 /* ---------- справочник и настройки ---------- */
@@ -778,11 +801,11 @@ VIEWS.set = () => {
   return topWrap(bar({ title: 'Настройки' })) + `<main>
 <section class="card"><h2>Мастер</h2>${fld('Имя, бригада или ИП', txtIn(s.master, v => { s.master = v; }, { doc: 'set', id: 'sMaster', ph: 'Будет в смете для заказчика' }))}${fld('Телефон', txtIn(s.phone, v => { s.phone = v; }, { doc: 'set', id: 'sPhone', type: 'tel', ph: '+7' }))}${fld('Реквизиты для договора', txtIn(s.masterReq, v => { s.masterReq = v; }, { doc: 'set', id: 'sReq', ph: 'Паспорт или ИНН, ОГРНИП, адрес' }))}${fld('Город для документов', txtIn(s.city, v => { s.city = v; }, { doc: 'set', id: 'sCity', ph: 'Например: Санкт-Петербург' }))}</section>
 <section class="card"><h2>Цены и доплаты</h2><div class="g2">${sNum('Региональный коэффициент', 'regionK', { u: '×', id: 'sRegion' })}${sNum('Минимальный заказ', 'minOrder', { u: '₽', ph: '0 — нет', id: 'sMin' })}${sNum('Замер / выезд', 'zamer', { u: '₽', id: 'sZamer' })}${sNum('Выезд за город', 'kmRate', { u: '₽/км', id: 'sKm' })}${sNum('Закупка материала', 'buyFee', { u: '₽', id: 'sBuy' })}${sNum('Бензин в день', 'fuelDay', { u: '₽/день', id: 'sFuel' })}</div><h4>Округление итога</h4>${segv([[0, 'Нет'], [10, 'До 10 ₽'], [100, 'До 100 ₽']], nz(s.round), 'setRound')}</section>
-<section class="card"><h2>Оплата и гарантия</h2><div class="g2">${sNum('Аванс на работы', 'pw', { u: '%', id: 'sPw' })}${sNum('Аванс на материалы', 'pm', { u: '%', id: 'sPm' })}${sNum('Гарантия', 'warranty', { u: 'мес.', id: 'sWar' })}${sNum('Смета действительна', 'valid', { u: 'дн.', id: 'sValid' })}</div></section>
+<section class="card"><h2>Оплата и гарантия</h2><div class="g2">${sNum('Аванс на работы', 'pw', { u: '%', id: 'sPw' })}${sNum('Аванс на материалы', 'pm', { u: '%', id: 'sPm' })}${sNum('Гарантия', 'warranty', { u: 'мес.', id: 'sWar' })}${sNum('Смета действительна', 'valid', { u: 'дн.', id: 'sValid' })}</div><p class="small mute">Аванс = материалы × «аванс на материалы» + работы и доп. расходы × «аванс на работы». В смете, договоре и расписке он печатается с расшифровкой.</p></section>
 <section class="card"><h2>Материалы</h2><div class="g2">${sNum('Запас: прямо', 'wS', { u: '%', id: 'sWS' })}${sNum('Запас: диагональ', 'wD', { u: '%', id: 'sWD' })}${sNum('Запас: ёлочка', 'wH', { u: '%', id: 'sWH' })}${sNum('Запас: доска пола', 'wFloor', { u: '%', id: 'sWF' })}${sNum('Шаг обрешётки', 'lath', { u: 'м', id: 'sLath' })}${sNum('Нестроганая поверхность', 'rough', { u: '×', id: 'sRough' })}</div><h4>Цена досок за м² — по ширине</h4>${segv([['f', 'Полной'], ['w', 'Рабочей']], s.basis, 'setBasis')}<p class="small mute">Если магазин считает м² по рабочей ширине — переключите.</p></section>
 <section class="card"><h2>Себе</h2>${sNum('Моя дневная ставка', 'dayRate', { u: '₽', id: 'sDay' })}<p class="small mute">Нужна только для проверки «сколько выходит в день». Заказчик её не видит.</p></section>
 ${phoneCard()}<section class="card"><h2>Данные</h2><p><b data-sync>${esc(syncText())}</b></p><p class="small mute">${PWA ? 'Сметы хранятся на этом телефоне. Время от времени сохраняйте копию — на случай смены или потери телефона.' : DB ? 'Сметы хранятся в облаке приложения под вашим аккаунтом и в этом браузере.' : 'Сейчас сметы хранятся только в этом браузере — делайте копию.'}</p><div class="btns"><button class="btn" data-a="backup">${DL ? 'Сохранить копию' : 'Скопировать копию'}</button><button class="btn" data-a="restore">Восстановить из файла</button><button class="btn" data-a="restoreText">Вставить копию текстом</button>${Object.values(S.objs).some(o => o.demo) ? '' : '<button class="btn" data-a="demo">Показать пример</button>'}</div></section>
-<p class="small mute">Смета плотника · версия 1.1.2 · декабрь 2026. Стартовые цены и нормы расхода — из открытых источников по СПб и Ленобласти; сечения лаг и балок — по расчёту конструктора.</p></main>${nav('set')}`;
+<p class="small mute">Смета плотника · версия 1.2 · декабрь 2026. Стартовые цены и нормы расхода — из открытых источников по СПб и Ленобласти; сечения лаг и балок — по расчёту конструктора.</p></main>${nav('set')}`;
 };
 
 /* ---------- смета заказчику: текст и документ ---------- */
@@ -805,7 +828,8 @@ function clientText(o) {
   for (const e of c.extras) if (e.a) L.push(exLabel(e.e) + ': ' + rub(e.a));
   if (c.mats.length) { L.push('', 'МАТЕРИАЛЫ'); c.mats.forEach((x, i) => { L.push((i + 1) + '. ' + matName(x) + ' — ' + matInfo(x).buy + ' — ' + (x.cust ? 'материал заказчика' : x.pc.cost == null ? 'цена уточняется' : rub(x.pc.cost))); }); L.push('Материалы: ' + rub(c.matSum) + (c.matMissing ? ' (без позиций, где цена уточняется)' : '')); }
   if (greys.length) { L.push('', 'ДОПОЛНИТЕЛЬНО, ПО ЖЕЛАНИЮ (не входит в итог)'); for (const x of greys) L.push('— ' + x.w.n + ' — ' + fq(x.qty) + ' ' + x.w.u + ' = ' + rub(x.sum)); }
-  L.push('', 'ИТОГО: ' + rub(c.total), 'Аванс: ' + rub(c.adv));
+  L.push('', 'ИТОГО: ' + rub(c.total), 'Аванс' + (c.advMan ? ' по договорённости' : '') + ': ' + rub(c.adv) + (c.advParts.length ? ', в том числе:' : ''));
+  for (const p of c.advParts) L.push('— ' + advLbl(p) + ': ' + rub(p.a));
   if (c.paid) L.push('Оплачено: ' + rub(c.paid), 'Остаток: ' + rub(c.rest));
   const t = []; if (nz(s.warranty)) t.push('Гарантия на работы — ' + s.warranty + ' мес.'); if (nz(s.valid)) t.push('Цены действительны ' + s.valid + ' ' + plural(s.valid, 'день', 'дня', 'дней') + '.');
   if (t.length) L.push('', t.join(' '));
@@ -858,6 +882,7 @@ function matsTableHtml(c) {
 }
 function totalsHtml(c, o, act) {
   const tr = (a, b, big) => `<tr><td style="padding:${big ? '8px 0' : '4px 0'};${big ? 'font-size:16px;font-weight:700;border-top:2px solid #1b1b1b' : ''}">${esc(a)}</td><td style="padding:${big ? '8px 0' : '4px 0'};text-align:right;white-space:nowrap;${big ? 'font-size:18px;font-weight:700;border-top:2px solid #1b1b1b' : ''}">${esc(b)}</td></tr>`;
+  const sub = (a, b) => `<tr><td style="padding:0 0 3px 12px;font-size:11.5px;color:#66635c">${esc(a)}</td><td style="padding:0 0 3px;text-align:right;white-space:nowrap;font-size:11.5px;color:#66635c">${esc(b)}</td></tr>`;
   let t = tr('Работы', rub(c.works));
   if (c.disc) t += tr('Скидка ' + fq(o.disc) + ' %', '−' + rub(c.disc));
   if (c.minAdd) t += tr('Доплата до минимального заказа', rub(c.minAdd));
@@ -866,7 +891,7 @@ function totalsHtml(c, o, act) {
   if (c.roundD) t += tr('Округление', (c.roundD > 0 ? '+' : '') + rub(c.roundD));
   t += tr('Итого', rub(c.total), true);
   if (act) { t += tr('Оплачено', rub(c.paid)) + tr('К оплате', rub(Math.max(0, c.rest))); }
-  else { t += tr('Аванс', rub(c.adv)); if (c.paid) t += tr('Оплачено', rub(c.paid)) + tr('Остаток', rub(c.rest)); }
+  else { t += tr('Аванс' + (c.advMan ? ' по договорённости' : ''), rub(c.adv)); for (const p of c.advParts) t += sub(advLbl(p), rub(p.a)); if (c.paid) t += tr('Оплачено', rub(c.paid)) + tr('Остаток', rub(c.rest)); }
   return `<table style="width:100%;border-collapse:collapse;margin-top:16px"><tr><td style="width:42%"></td><td><table style="width:100%;border-collapse:collapse">${t}</table></td></tr></table>`;
 }
 function estimateInner(o) {
@@ -894,7 +919,7 @@ ${Hd('2. Сроки выполнения работ')}${P('2.1. Начало р�
 ${P('2.2. Сроки переносятся на время задержки, возникшей по вине Заказчика: при несвоевременной оплате, отсутствии доступа на Объект, непредоставлении материалов, которые обеспечивает Заказчик.')}
 ${Hd('3. Цена и порядок оплаты')}${P('3.1. Общая стоимость ' + what + ' по смете составляет ' + esc(rub(c.total)) + ' (' + esc(rubWords(c.total)) + ').')}
 ${P(d.fixed ? '3.2. Цена является твёрдой. Работы, не указанные в смете, выполняются и оплачиваются только после письменного согласования сторонами.' : '3.2. Цена является приблизительной. Если возникнет необходимость её превысить, Подрядчик заранее предупреждает Заказчика; дополнительные работы выполняются только после письменного согласования сторонами.')}
-${P('3.3. До начала работ Заказчик вносит аванс в размере ' + esc(rub(c.adv)) + ' (' + esc(rubWords(c.adv)) + '). Оставшуюся сумму Заказчик оплачивает в день подписания акта выполненных работ.')}
+${P('3.3. До начала работ Заказчик вносит аванс в размере ' + esc(rub(c.adv)) + ' (' + esc(rubWords(c.adv)) + ')' + (c.advParts.length ? ', в том числе: ' + esc(advLegal(c)) : '') + '. Оставшуюся сумму Заказчик оплачивает в день подписания акта выполненных работ.')}
 ${P('3.4. Получение денег Подрядчиком подтверждается распиской или иным документом об оплате.')}
 ${Hd('4. Материалы')}${P('4.1. Материалы, указанные в смете, приобретает Подрядчик за счёт Заказчика, кроме материалов, отмеченных в смете как материал заказчика.')}
 ${P('4.2. Подрядчик отвечает за правильное использование материалов Заказчика и сразу предупреждает Заказчика, если материал непригоден или некачественный.')}${P('4.3. Остатки материалов, купленных за счёт Заказчика, передаются Заказчику.')}
@@ -917,11 +942,15 @@ ${c.rest > 0 ? `<p style="margin:10px 0 0">К оплате: ${esc(rub(c.rest))} 
 <p style="margin:12px 0 0">Работы выполнены в полном объёме. Если ниже нет замечаний, Заказчик претензий по объёму, качеству и срокам выполнения работ не имеет.</p>
 <p style="margin:12px 0 0">Замечания Заказчика: _______________________________________________</p>${signs('Работы сдал (Подрядчик)', 'Работы принял (Заказчик)', o)}`);
 }
+const advLegal = c => c.advParts.map(p => p.man ? (p.k === 'mat' ? 'на материалы' : 'в счёт работ' + (p.ex ? ' и дополнительных расходов' : '')) + ' — ' + rub(p.a)
+  : p.k === 'mat' ? 'на материалы — ' + rub(p.a) + ' (' + (p.pct === 100 ? 'полная стоимость материалов по смете' : fq(p.pct) + ' % стоимости материалов по смете') + ')'
+  : p.k === 'work' ? 'в счёт работ — ' + rub(p.a) + ' (' + fq(p.pct) + ' % стоимости работ' + (p.disc ? ' с учётом скидки' : '') + ')'
+  : 'в счёт дополнительных расходов' + (p.what && p.what.length ? ' (' + p.what.join(', ') + ')' : '') + ' — ' + rub(p.a) + ' (' + fq(p.pct) + ' %)').join('; ');
 function receiptHtml(o, rc) {
-  const s = S.settings, d = o.docs, a = Math.round(nz(rc.amount)), why = { adv: 'аванса', pay: 'оплаты', fin: 'окончательного расчёта' }[rc.purpose] || 'оплаты';
+  const c = ocalc(o), s = S.settings, d = o.docs, a = Math.round(nz(rc.amount)), why = { adv: 'аванса', pay: 'оплаты', fin: 'окончательного расчёта' }[rc.purpose] || 'оплаты';
   return docWrap(docBand + `<div style="text-align:center;font-size:20px;font-weight:700">РАСПИСКА</div><div style="text-align:center;margin:2px 0 12px">в получении денежных средств</div>${placeDate(rc.date || today())}
 <p style="font-size:13px;line-height:1.7;text-align:justify;margin:0 0 8px">Я, <b>${esc(s.master || '______________________________')}</b>${s.masterReq ? ', ' + esc(s.masterReq) : ''}, получил(а) от <b>${esc(o.client || '______________________________')}</b>${d.creq ? ', ' + esc(d.creq) : ''} денежные средства в сумме <b>${esc(rub(a))}</b> (${esc(rubWords(a))}) в качестве ${why} по договору подряда${o.num ? ' № ' + esc(o.num) : ''} от ${esc(fdate(d.cdate || o.date))} на выполнение работ на объекте: ${objTxt(o)}.</p>
-<p style="font-size:13px;margin:0">Деньги получены полностью.</p>
+${rc.purpose === 'adv' && a === c.adv && c.advParts.length ? `<p style="font-size:13px;line-height:1.6;text-align:justify;margin:0 0 8px">Аванс включает: ${esc(advLegal(c))}.</p>` : ''}<p style="font-size:13px;margin:0">Деньги получены полностью.</p>
 <table style="width:100%;border-collapse:collapse;margin-top:30px;font-size:13px"><tr><td style="width:50%;padding-right:16px">Деньги получил:<div style="margin-top:22px">____________ / ${esc(s.master || '')} /</div></td><td>Деньги передал:<div style="margin-top:22px">____________ / ${esc(o.client || '')} /</div></td></tr></table>`);
 }
 const wrapHtml = (html, title) => `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4;margin:12mm}body{margin:0;padding:12mm}.html2pdf__page-break{break-after:page;page-break-after:always}@media print{body{padding:0}}</style></head><body>${html}</body></html>`;
@@ -979,7 +1008,7 @@ function drawSketch(box) {
     + (Ht > 0 && rw > 70 && rh > 30 ? `<text class="hl" x="${x0 + rw - 8}" y="${y0 + 20}" text-anchor="end">h ${fq(Ht)} м</text>` : '');
 }
 let TT = null, TA = null;
-function toast(msg, act, fn) { const t = $('#toast'), b = $('#tact'); $('#tmsg').textContent = msg; if (act) { b.hidden = false; b.textContent = act; TA = fn; } else { b.hidden = true; TA = null; } t.classList.add('show'); clearTimeout(TT); TT = setTimeout(() => { t.classList.remove('show'); TA = null; }, act ? 5000 : 2400); }
+function toast(msg, act, fn, ms) { const t = $('#toast'), b = $('#tact'); $('#tmsg').textContent = msg; if (act) { b.hidden = false; b.textContent = act; TA = fn; } else { b.hidden = true; TA = null; } t.classList.add('show'); clearTimeout(TT); TT = setTimeout(() => { t.classList.remove('show'); TA = null; }, ms || (act ? 5000 : 2400)); }
 /* ---------- листы (нижние окна) ---------- */
 let LC = { rid: null, lid: null }, PQ = { q: '', g: '', done: {} }, OI_NEW = false, MK = null, MM = null, WK = null, MID = null, KID = null, CT = '', ASK = null;
 const curLine = () => { const o = curObj(), r = o && o.rooms.find(x => x.id === LC.rid); return (r && r.lines.find(x => x.id === LC.lid)) || null; };
@@ -1053,7 +1082,7 @@ ${fld('Название объекта', txtIn(o.name, v => { o.name = v; }, { p
 <h4>Статус</h4><div class="seg">${ST.map(s => `<button class="${o.status === s ? 'on' : ''}" data-a="oStatus" data-id="${esc(s)}">${esc(s)}</button>`).join('')}</div><div class="btns"><button class="btn y" data-a="objInfoDone">Готово</button></div>`;
 }
 const objMenu = () => head(curObj().name || 'Объект') + `<div class="stackb"><button class="btn" data-a="objInfo">${ic('edit')} Данные объекта и заказчика</button><button class="btn" data-a="dupObj">${ic('copy')} Копия сметы (вариант)</button><button class="btn" data-a="refreshPrices">Обновить цены по справочнику</button><button class="btn del" data-a="delObj">${ic('trash')} Удалить объект</button></div>`;
-const roomMenu = () => head(curRoom().name || 'Помещение') + `<div class="stackb"><button class="btn" data-a="renameRoom">${ic('edit')} Переименовать</button><button class="btn" data-a="dupRoom">${ic('copy')} Копия помещения</button><button class="btn" data-a="saveSet">Сохранить работы как набор</button><button class="btn del" data-a="delRoom">${ic('trash')} Удалить помещение</button></div>`;
+const roomMenu = () => head(curRoom().name || 'Помещение') + `<div class="stackb">${batchesIn(curRoom()).map(x => `<button class="btn" data-a="unSet" data-id="${esc(x.b.id)}">${ic('x')} Убрать набор ${esc(x.lbl)} — ${x.n} ${plural(x.n, 'работа', 'работы', 'работ')}</button>`).join('')}<button class="btn" data-a="renameRoom">${ic('edit')} Переименовать</button><button class="btn" data-a="dupRoom">${ic('copy')} Копия помещения</button><button class="btn" data-a="saveSet">Сохранить работы как набор</button><button class="btn del" data-a="delRoom">${ic('trash')} Удалить помещение</button></div>`;
 function renameSheet() { const r = curRoom(); return r ? head('Название помещения') + fld('Название', txtIn(r.name, v => { r.name = v; }, { id: 'rName', ph: 'Комната, парилка, терраса, фасад…' })) + '<div class="btns"><button class="btn y" data-a="closeSheet">Готово</button></div>' : head('Помещение удалено'); }
 let SETNAME = '';
 const saveSetSheet = () => head('Свой набор', 'Работы этого помещения станут набором') + fld('Название набора', txtIn(SETNAME, v => { SETNAME = v || ''; }, { doc: 'none', id: 'setName', ph: 'Например: парилка под ключ' })) + '<div class="btns"><button class="btn y" data-a="saveSetOk">Сохранить</button></div>';
@@ -1165,8 +1194,27 @@ function setInfoSheet() {
   if (custom) return h + fld('Название набора', txtIn(s.n, v => { s.n = v || 'Свой набор'; }, { doc: 'cat', id: 'setN' })) + `<div class="btns"><button class="btn del" data-a="delSetIn">${ic('trash')} Удалить набор</button><button class="btn y" data-a="closeSheet">Готово</button></div>`;
   return h + chk('Показывать при выборе наборов', !S.cat.hideSets.includes(s.id), v => { S.cat.hideSets = v ? S.cat.hideSets.filter(x => x !== s.id) : S.cat.hideSets.concat(s.id); }, { doc: 'cat', re: true }) + `<div class="btns"><button class="btn" data-a="setCopy">${ic('copy')} Сделать свой на его основе</button><button class="btn y" data-a="closeSheet">Готово</button></div>`;
 }
+
+/* ---------- наборы в помещении: что добавлено и можно убрать ---------- */
+const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function batchesIn(r) {
+  if (!r) return [];
+  const L = (r.batches || []).map(b => ({ b, n: r.lines.filter(l => l.sb === b.id).length })).filter(x => x.n > 0), cnt = {};
+  L.forEach(x => { cnt[x.b.n] = (cnt[x.b.n] || 0) + 1; });
+  L.forEach(x => { x.lbl = '«' + x.b.n + '»' + (cnt[x.b.n] > 1 ? ' (добавлен в ' + hhmm(x.b.at) + ')' : ''); });
+  return L;
+}
 /* ---------- действия ---------- */
 const ACT = {};
+/* ---------- отмена: после действия внизу 8 секунд висит «Отменить» ---------- */
+function undoable(msg, back) { toast(msg, 'Отменить', () => { try { back(); } catch (e) { console.error(e); } inval(); rerenderAll(); toast('Отменено'); }, 8000); }
+const findObj = id => S.objs[id] || null;
+const findRoom = (oid, rid) => { const o = findObj(oid); return o ? o.rooms.find(x => x.id === rid) || null : null; };
+function cutItem(arr, id, key) { if (!Array.isArray(arr)) return null; const f = key || 'id', i = arr.findIndex(x => x && x[f] === id); return i < 0 ? null : { i, item: arr.splice(i, 1)[0], f }; }
+function putItem(arr, x) { if (!Array.isArray(arr) || !x || arr.some(y => y && y[x.f] === x.item[x.f])) return; arr.splice(Math.min(x.i, arr.length), 0, x.item); }
+function dropObj(id) { if (!S.objs[id]) return; delete S.objs[id]; DELETED['o_' + id] = true; dirty('o_' + id); inval(); }
+const undoRoomArr = (oid, rid, key, x) => () => { const r = findRoom(oid, rid); if (r) { putItem(r[key], x); touchObj(findObj(oid)); } };
+const undoObjArr = (oid, key, x) => () => { const o = findObj(oid); if (o) { putItem(o[key], x); touchObj(o); } };
 const go = (view, extra) => { Object.assign(V, extra || {}); V.view = view; render(); window.scrollTo(0, 0); };
 ACT.closeSheet = () => closeSheet();
 ACT.askOk = () => { const f = ASK; ASK = null; closeSheet(); if (f) f(); };
@@ -1193,39 +1241,59 @@ ACT.dupObj = () => {
   Object.assign(c, { pays: [], adv: null, status: 'смета', demo: false, date: today(), created: Date.now() });
   c.rooms.forEach(r => { r.id = uid(); r.lines.forEach(l => { l.id = uid(); }); r.ops.forEach(x => { x.id = uid(); }); r.sur.forEach(x => { x.id = uid(); }); });
   c.extras.forEach(x => { x.id = uid(); }); c.manMats.forEach(x => { x.id = uid(); });
-  S.objs[c.id] = c; touchObj(c); V.obj = c.id; V.tab = 'rooms'; closeSheet(); toast('Создана копия № ' + c.num);
+  S.objs[c.id] = c; touchObj(c); V.obj = c.id; V.tab = 'rooms'; closeSheet(); const oid = o.id;
+  undoable('Создана копия № ' + c.num, () => { dropObj(c.id); if (nz(S.settings.nextNum) === c.num + 1) { S.settings.nextNum = c.num; touchSet(); } if (V.obj === c.id) { V.obj = S.objs[oid] ? oid : null; V.view = V.obj ? 'obj' : 'list'; V.room = null; } });
 };
-ACT.delObj = () => { const o = curObj(); if (!o) return; ask('Удалить объект?', (o.name || 'Объект') + ' — смета и оплаты удалятся без возврата.', 'Удалить', () => { const id = o.id; delete S.objs[id]; DELETED['o_' + id] = true; dirty('o_' + id); inval(); go('list', { obj: null, room: null }); toast('Объект удалён'); }, true); };
+ACT.delObj = () => { const o = curObj(); if (!o) return; ask('Удалить объект?', (o.name || 'Объект') + ' — смета и оплаты удалятся.', 'Удалить', () => { const id = o.id; dropObj(id); go('list', { obj: null, room: null }); undoable('Объект удалён', () => { if (S.objs[id]) return; S.objs[id] = o; delete DELETED['o_' + id]; touchObj(o); }); }, true); };
 ACT.refreshPrices = () => ask('Обновить цены?', 'Цены работ и материалов в этой смете станут такими, как в справочнике сейчас.', 'Обновить', () => {
-  const o = curObj(); if (!o) return;
+  const o = curObj(); if (!o) return; const was = { p: {}, matP: clone(o.matP), matOv: clone(o.matOv) }, oid = o.id;
+  for (const r of o.rooms) for (const l of r.lines) was.p[l.id] = l.p;
   for (const r of o.rooms) for (const l of r.lines) { const w = work(l.code); if (w && w.p != null) l.p = w.p; }
   o.matP = {}; for (const k of Object.keys(o.matOv)) if (o.matOv[k]) delete o.matOv[k].p;
   for (const x of ocalc(o).mats) if (x.m) snapMat(o, x.m.id);
-  touchObj(o); render(); toast('Цены обновлены');
+  touchObj(o); render();
+  undoable('Цены обновлены', () => { const o2 = findObj(oid); if (!o2) return; for (const r of o2.rooms) for (const l of r.lines) if (l.id in was.p) l.p = was.p[l.id]; o2.matP = was.matP; o2.matOv = was.matOv; touchObj(o2); });
 });
 ACT.addRoom = () => { const o = curObj(); const r = normRoom({ name: 'Помещение ' + (o.rooms.filter(x => !x.zone).length + 1) }); o.rooms.push(r); touchObj(o); go('room', { room: r.id }); };
 ACT.addZone = () => { const o = curObj(); const r = normRoom({ name: 'Общее', zone: true }); o.rooms.push(r); touchObj(o); go('room', { room: r.id }); };
 ACT.roomMenu = () => openSheet(roomMenu);
 ACT.renameRoom = () => openSheet(renameSheet);
-ACT.dupRoom = () => { const o = curObj(), r = curRoom(); if (!r) return; const c = clone(r); c.id = uid(); c.name = (r.name || 'Помещение') + ' (копия)'; c.lines.forEach(l => { l.id = uid(); }); c.ops.forEach(x => { x.id = uid(); }); c.sur.forEach(x => { x.id = uid(); }); o.rooms.splice(o.rooms.indexOf(r) + 1, 0, c); touchObj(o); V.room = c.id; closeSheet(); toast('Помещение скопировано'); };
-ACT.delRoom = () => { const o = curObj(), r = curRoom(); if (!r) return; ask('Удалить помещение?', (r.name || 'Помещение') + ' и его работы удалятся.', 'Удалить', () => { o.rooms = o.rooms.filter(x => x !== r); touchObj(o); go('obj', { room: null }); }, true); };
+ACT.dupRoom = () => { const o = curObj(), r = curRoom(); if (!r) return; const c = clone(r); c.id = uid(); c.name = (r.name || 'Помещение') + ' (копия)'; c.lines.forEach(l => { l.id = uid(); }); c.ops.forEach(x => { x.id = uid(); }); c.sur.forEach(x => { x.id = uid(); }); o.rooms.splice(o.rooms.indexOf(r) + 1, 0, c); touchObj(o); V.room = c.id; closeSheet(); const oid = o.id, rid = r.id; undoable('Помещение скопировано', () => { const o2 = findObj(oid); if (!o2) return; o2.rooms = o2.rooms.filter(x => x.id !== c.id); touchObj(o2); if (V.room === c.id) { if (findRoom(oid, rid)) V.room = rid; else { V.room = null; V.view = 'obj'; } } }); };
+ACT.delRoom = () => { const o = curObj(), r = curRoom(); if (!r) return; ask('Удалить помещение?', (r.name || 'Помещение') + ' и его работы удалятся.', 'Удалить', () => { const x = cutItem(o.rooms, r.id); if (!x) return; touchObj(o); go('obj', { room: null }); undoable('Помещение удалено', undoObjArr(o.id, 'rooms', x)); }, true); };
 ACT.saveSet = () => { const r = curRoom(); if (!r || !r.lines.length) { toast('В помещении нет работ'); return; } SETNAME = r.name || ''; openSheet(saveSetSheet); };
 ACT.saveSetOk = () => { const r = curRoom(); if (!r) return; S.cat.sets.push({ id: 'cs_' + uid(), n: SETNAME.trim() || r.name || 'Свой набор', items: r.lines.map(l => [l.code, l.src, l.mat ? { m: l.mat.m } : null]) }); touchCat(); closeSheet(); toast('Набор сохранён'); };
 ACT.addOp = t => { const r = curRoom(), d = t.dataset.id === 'd'; r.ops.push({ id: uid(), t: d ? 'd' : 'w', w: d ? 0.8 : 1.2, h: d ? 2 : 1.4, n: 1 }); touchObj(curObj()); render(); };
-ACT.delOp = t => { const r = curRoom(); r.ops = r.ops.filter(x => x.id !== t.dataset.id); touchObj(curObj()); render(); };
+ACT.delOp = t => { const o = curObj(), r = curRoom(); if (!o || !r) return; const x = cutItem(r.ops, t.dataset.id); if (!x) return; touchObj(o); render(); undoable(x.item.t === 'd' ? 'Дверь удалена' : 'Окно удалено', undoRoomArr(o.id, r.id, 'ops', x)); };
 ACT.addSur = t => { const r = curRoom(); r.sur.push({ id: uid(), t: t.dataset.id, a: null, b: null, h: null }); touchObj(curObj()); render(); };
-ACT.delSur = t => { const r = curRoom(); r.sur = r.sur.filter(x => x.id !== t.dataset.id); touchObj(curObj()); render(); };
+const SURDEL = { tri: 'Фронтон удалён', trap: 'Фронтон удалён', slope: 'Скат удалён', area: 'Площадь удалена', len: 'Длина удалена' };
+ACT.delSur = t => { const o = curObj(), r = curRoom(); if (!o || !r) return; const x = cutItem(r.sur, t.dataset.id); if (!x) return; touchObj(o); render(); undoable(SURDEL[x.item.t] || 'Удалено', undoRoomArr(o.id, r.id, 'sur', x)); };
 ACT.surType = t => { const s = curRoom().sur.find(x => x.id === t.dataset.id); if (s) { s.t = s.t === 'tri' ? 'trap' : 'tri'; touchObj(curObj()); render(); } };
 ACT.pickWork = () => { PQ = { q: '', g: '', done: {} }; openSheet(pickSheet); };
 ACT.pickG = t => { PQ.g = t.dataset.id; PQ.q = ''; renderSheet(0); };
 ACT.addWork = t => {
   const o = curObj(), r = curRoom(), code = t.dataset.id; if (!o || !r) return; const l = addLine(o, r, code); if (!l) return;
   PQ.done[code] = (PQ.done[code] || 0) + 1; S.cat.recent = [code].concat(S.cat.recent.filter(x => x !== code)).slice(0, 12);
-  touchObj(o); touchCat(); const y = lineC(r.id, l.id); toast('Добавлено: ' + shortN(l.n) + (y ? ' — ' + rub(y.sum) : '')); render(); renderSheet();
+  touchObj(o); touchCat(); const y = lineC(r.id, l.id); render(); renderSheet(); const oid = o.id, rid = r.id, lid = l.id;
+  undoable('Добавлено: ' + shortN(l.n) + (y ? ' — ' + rub(y.sum) : ''), () => { const r2 = findRoom(oid, rid); if (r2) { r2.lines = r2.lines.filter(x => x.id !== lid); touchObj(findObj(oid)); } if (PQ && PQ.done && PQ.done[code] > 0) PQ.done[code]--; });
 };
 ACT.favWork = t => { const code = t.dataset.id, cur = S.cat.w[code] || {}; S.cat.w[code] = Object.assign({}, cur, { fav: !cur.fav }); touchCat(); const el = $('#wl'); if (el) el.innerHTML = wlHtml(); };
 ACT.pickSet = () => openSheet(setSheet);
-ACT.addSet = t => { const o = curObj(), r = curRoom(), s = allSets().find(x => x.id === t.dataset.id); if (!o || !r || !s) return; const n = applySet(o, r, s); touchObj(o); closeSheet(); toast('Добавлено работ: ' + n); };
+ACT.addSet = t => {
+  const o = curObj(), r = curRoom(), s = findSet(t.dataset.id); if (!o || !r || !s) return;
+  const had = new Set(r.lines.map(l => l.id)), n = applySet(o, r, s), bid = 'sb' + uid();
+  r.lines.forEach(l => { if (!had.has(l.id)) l.sb = bid; });
+  r.batches = (r.batches || []).filter(b => r.lines.some(l => l.sb === b.id)).concat({ id: bid, n: s.n, at: Date.now() });
+  touchObj(o); closeSheet(); const oid = o.id, rid = r.id;
+  undoable('Добавлено работ: ' + n, () => { const r2 = findRoom(oid, rid); if (r2) { r2.lines = r2.lines.filter(l => l.sb !== bid); touchObj(findObj(oid)); } });
+};
+ACT.unSet = t => {
+  const o = curObj(), r = curRoom(); if (!o || !r) return; const bid = t.dataset.id, x = batchesIn(r).find(y => y.b.id === bid); if (!x) return;
+  ask('Убрать набор ' + x.lbl + '?', 'Удалятся работы этого набора: ' + x.n + ', в том числе изменённые. Остальные работы помещения останутся.', 'Убрать', () => {
+    const cut = []; r.lines = r.lines.filter((l, i) => { if (l.sb === bid) { cut.push({ i, item: l, f: 'id' }); return false; } return true; });
+    touchObj(o); render(); const oid = o.id, rid = r.id;
+    undoable('Набор убран: ' + cut.length + ' ' + plural(cut.length, 'работа', 'работы', 'работ'), () => { const r2 = findRoom(oid, rid); if (!r2) return; for (const y of cut) putItem(r2.lines, y); touchObj(findObj(oid)); });
+  }, true);
+};
 ACT.editLine = t => { LC = { rid: V.room, lid: t.dataset.id }; openSheet(lineSheet); };
 ACT.lsrc = t => {
   const o = curObj(), l = curLine(); if (!l) return; const w = lineWork(l), prev = l.src, nx = t.dataset.id; if (prev === nx) return;
@@ -1237,14 +1305,14 @@ ACT.lsrc = t => {
 ACT.lk = t => { const l = curLine(); if (!l) return; const id = t.dataset.id; l.k = l.k.includes(id) ? l.k.filter(x => x !== id) : l.k.concat(id); touchObj(curObj()); rerenderAll(); };
 ACT.llay = t => { const l = curLine(); if (!l || !l.mat) return; l.mat.lay = t.dataset.id; touchObj(curObj()); rerenderAll(); };
 ACT.lfix = t => { const l = curLine(); if (!l || !l.mat) return; l.mat.fix = t.dataset.id; snapMat(curObj(), l.mat.fix === 'c' ? 'kl100' : 'gv100'); touchObj(curObj()); rerenderAll(); };
-ACT.lpReset = () => { const l = curLine(); if (!l) return; const w = work(l.code); if (w) l.p = w.p; touchObj(curObj()); rerenderAll(); };
-ACT.delLine = () => { const o = curObj(), r = o && o.rooms.find(x => x.id === LC.rid); if (!r) return; const i = r.lines.findIndex(x => x.id === LC.lid); if (i < 0) return; const del = r.lines.splice(i, 1)[0]; touchObj(o); closeSheet(); toast('Работа удалена', 'Вернуть', () => { r.lines.splice(Math.min(i, r.lines.length), 0, del); touchObj(o); render(); }); };
-ACT.dupLine = () => { const o = curObj(), r = o && o.rooms.find(x => x.id === LC.rid), l = curLine(); if (!r || !l) return; const c = clone(l); c.id = uid(); r.lines.splice(r.lines.indexOf(l) + 1, 0, c); touchObj(o); closeSheet(); toast('Копия добавлена'); };
+ACT.lpReset = () => { const o = curObj(), l = curLine(); if (!o || !l) return; const w = work(l.code); if (!w) return; const prev = l.p, oid = o.id, rid = LC.rid, lid = l.id; l.p = w.p; touchObj(o); rerenderAll(); undoable('Цена из справочника', () => { const r2 = findRoom(oid, rid), l2 = r2 && r2.lines.find(x => x.id === lid); if (l2) { l2.p = prev; touchObj(findObj(oid)); } }); };
+ACT.delLine = () => { const o = curObj(), r = o && o.rooms.find(x => x.id === LC.rid); if (!r) return; const x = cutItem(r.lines, LC.lid); if (!x) return; touchObj(o); closeSheet(); undoable('Работа удалена', undoRoomArr(o.id, r.id, 'lines', x)); };
+ACT.dupLine = () => { const o = curObj(), r = o && o.rooms.find(x => x.id === LC.rid), l = curLine(); if (!r || !l) return; const c = clone(l); c.id = uid(); delete c.sb; r.lines.splice(r.lines.indexOf(l) + 1, 0, c); touchObj(o); closeSheet(); const oid = o.id, rid = r.id; undoable('Копия добавлена', () => { const r2 = findRoom(oid, rid); if (r2) { r2.lines = r2.lines.filter(x => x.id !== c.id); touchObj(findObj(oid)); } }); };
 ACT.editMat = t => { MK = t.dataset.id; openSheet(matSheet); };
-ACT.matReset = () => { const o = curObj(); delete o.matOv[MK]; touchObj(o); rerenderAll(); };
+ACT.matReset = () => { const o = curObj(), k = MK; if (!o) return; const prev = o.matOv[k] ? clone(o.matOv[k]) : null; delete o.matOv[k]; touchObj(o); rerenderAll(); if (!prev) return; const oid = o.id; undoable('Правки материала сброшены', () => { const o2 = findObj(oid); if (o2) { o2.matOv[k] = prev; touchObj(o2); } }); };
 ACT.addManMat = () => { const o = curObj(); const mm = { id: uid(), n: '', u: 'шт', q: 1, p: null, cust: false }; o.manMats.push(mm); touchObj(o); MM = mm.id; openSheet(manMatSheet); };
 ACT.editManMat = t => { MM = t.dataset.id; openSheet(manMatSheet); };
-ACT.delManMat = () => { const o = curObj(); o.manMats = o.manMats.filter(x => x.id !== MM); touchObj(o); closeSheet(); };
+ACT.delManMat = () => { const o = curObj(); if (!o) return; const x = cutItem(o.manMats, MM); if (!x) return; touchObj(o); closeSheet(); undoable('Материал удалён', undoObjArr(o.id, 'manMats', x)); };
 ACT.addEx = t => {
   const o = curObj(), k = t.dataset.id, s = S.settings, e = { id: uid(), n: (EXP.find(x => x.k === k) || {}).n || 'Расход', a: null, km: null, rate: null };
   if (k === 'zamer') e.a = nz(s.zamer) || null; if (k === 'buy') e.a = nz(s.buyFee) || null; if (k === 'trash') { const w = work('Д9'); e.a = w && w.p != null ? w.p : null; }
@@ -1252,9 +1320,9 @@ ACT.addEx = t => {
   if (k === 'fuel') { const c = calc(), b = c ? c.worksNet + c.minAdd : 0; e.days = nz(o.myDays) > 0 ? o.myDays : (nz(s.dayRate) > 0 && b > 0 ? Math.max(1, up(b / s.dayRate)) : 1); e.rate = nz(s.fuelDay); }
   o.extras.push(e); touchObj(o); render(); if (k === 'fuel' && !nz(s.fuelDay)) toast('Укажите ₽ в день — или один раз в «Настройках»');
 };
-ACT.delEx = t => { const o = curObj(); o.extras = o.extras.filter(x => x.id !== t.dataset.id); touchObj(o); render(); };
+ACT.delEx = t => { const o = curObj(); if (!o) return; const x = cutItem(o.extras, t.dataset.id); if (!x) return; touchObj(o); render(); undoable('Расход удалён', undoObjArr(o.id, 'extras', x)); };
 ACT.addPay = () => { const o = curObj(), c = calc(); o.pays.push({ id: uid(), d: today(), a: Math.max(0, o.pays.length ? c.rest : c.adv), c: o.pays.length ? '' : 'Аванс' }); touchObj(o); render(); };
-ACT.delPay = t => { const o = curObj(); o.pays = o.pays.filter(x => x.id !== t.dataset.id); touchObj(o); render(); };
+ACT.delPay = t => { const o = curObj(); if (!o) return; const x = cutItem(o.pays, t.dataset.id); if (!x) return; touchObj(o); render(); undoable('Оплата удалена', undoObjArr(o.id, 'pays', x)); };
 ACT.copyTxt = () => { const o = curObj(); if (o) copyText(clientText(o)); };
 ACT.preview = () => openSheet(previewSheet);
 ACT.selCopy = () => { const ta = $('#ctext'); if (!ta) return; ta.focus(); ta.select(); try { ta.setSelectionRange(0, ta.value.length); } catch (e) { /* старый браузер */ } let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } toast(ok ? 'Скопировано' : 'Текст выделен — нажмите «Копировать»'); };
@@ -1262,18 +1330,22 @@ ACT.pdf = () => { const o = curObj(); if (!o) return; if (!DL) { openSheet(previ
 ACT.ctabNoop = () => {};
 ACT.editWork = t => { WK = t.dataset.id; openSheet(workSheet); };
 ACT.newWork = () => { const code = 'U' + uid().slice(-6); S.cat.cw.push({ code, g: 'О', n: 'Своя работа ' + (S.cat.cw.length + 1), u: 'м²', p: null, r: '', src: 'walls', mat: null, custom: true }); touchCat(); WK = code; openSheet(workSheet); };
-ACT.workReset = () => { if (S.cat.w[WK]) delete S.cat.w[WK].p; touchCat(); rerenderAll(); };
-ACT.delWork = () => ask('Удалить свою работу?', 'В уже сделанных сметах строки останутся.', 'Удалить', () => { S.cat.cw = S.cat.cw.filter(x => x.code !== WK); delete S.cat.w[WK]; S.cat.recent = S.cat.recent.filter(x => x !== WK); touchCat(); render(); }, true);
+ACT.workReset = () => { const code = WK, cur = S.cat.w[code], prev = cur ? cur.p : undefined; if (cur) delete cur.p; touchCat(); rerenderAll(); if (prev === undefined) return; undoable('Цена возвращена к рыночной', () => { S.cat.w[code] = Object.assign({}, S.cat.w[code] || {}, { p: prev }); touchCat(); }); };
+ACT.delWork = () => ask('Удалить свою работу?', 'В уже сделанных сметах строки останутся.', 'Удалить', () => { const code = WK, x = cutItem(S.cat.cw, code, 'code'), we = S.cat.w[code], ri = S.cat.recent.indexOf(code); if (!x) return; delete S.cat.w[code]; S.cat.recent = S.cat.recent.filter(y => y !== code); touchCat(); render(); undoable('Работа удалена', () => { putItem(S.cat.cw, x); if (we) S.cat.w[code] = we; if (ri >= 0 && !S.cat.recent.includes(code)) S.cat.recent.splice(ri, 0, code); touchCat(); }); }, true);
 ACT.editMatCat = t => { MID = t.dataset.id; openSheet(matCatSheet); };
-ACT.matCatReset = () => { delete S.cat.m[MID]; touchCat(); rerenderAll(); };
-ACT.delMatCat = () => ask('Удалить материал?', '', 'Удалить', () => { S.cat.cm = S.cat.cm.filter(x => x.id !== MID); touchCat(); render(); }, true);
+ACT.matCatReset = () => { const id = MID, prev = S.cat.m[id] ? clone(S.cat.m[id]) : null; delete S.cat.m[id]; touchCat(); rerenderAll(); if (!prev) return; undoable('Материал: исходные значения', () => { S.cat.m[id] = prev; touchCat(); }); };
+ACT.delMatCat = () => ask('Удалить материал?', '', 'Удалить', () => { const x = cutItem(S.cat.cm, MID); if (!x) return; touchCat(); render(); undoable('Материал удалён', () => { putItem(S.cat.cm, x); touchCat(); }); }, true);
 ACT.newMat = () => openSheet(() => head('Свой материал', 'Выберите вид') + `<div class="stackb">${Object.entries(KINDN).map(([k, n]) => `<button class="btn" data-a="newMatK" data-id="${k}">${esc(n)}</button>`).join('')}</div>`);
 ACT.newMatK = t => { const k = t.dataset.id, id = 'cm_' + uid(); const d = Object.assign({ id, c: 'own', k, n: 'Свой материал: ' + lcf(KINDN[k]), p: null, custom: true }, { panel: { w: 90, fw: 96, gap: 0, len: 3 }, bar: { len: 3 }, mold: { len: 2.5 }, sheet: { area: 3.125 }, roll: { area: 10, ov: 1.1, u: 'рулон' }, liquid: { cons: 0.1, cu: 'л', pack: null } }[k] || {}); S.cat.cm.push(d); touchCat(); MID = id; openSheet(matCatSheet); };
 ACT.newCoef = () => { const id = 'ck_' + uid(); S.cat.ck.push({ id, n: 'Свой коэффициент', v: 1.1, g: '*', custom: true }); touchCat(); KID = id; openSheet(coefSheet); };
 ACT.editCoef = t => { KID = t.dataset.id; openSheet(coefSheet); };
-ACT.delCoef = () => { S.cat.ck = S.cat.ck.filter(x => x.id !== KID); touchCat(); closeSheet(); };
-ACT.delSet = t => { S.cat.sets = S.cat.sets.filter(x => x.id !== t.dataset.id); touchCat(); render(); };
-ACT.resetCat = () => ask('Сбросить цены?', 'Цены работ, материалов и коэффициенты вернутся к исходным. Свои работы, материалы, избранное и наборы останутся. Готовые сметы не изменятся.', 'Сбросить', () => { for (const k of Object.keys(S.cat.w)) delete S.cat.w[k].p; S.cat.m = {}; S.cat.k = {}; touchCat(); render(); toast('Цены сброшены'); }, true);
+ACT.delCoef = () => { const x = cutItem(S.cat.ck, KID); if (!x) return; touchCat(); closeSheet(); undoable('Коэффициент удалён', () => { putItem(S.cat.ck, x); touchCat(); }); };
+ACT.delSet = t => { const x = cutItem(S.cat.sets, t.dataset.id); if (!x) return; touchCat(); render(); undoable('Набор удалён', () => { putItem(S.cat.sets, x); touchCat(); }); };
+ACT.resetCat = () => ask('Сбросить цены?', 'Цены работ, материалов и коэффициенты вернутся к исходным. Свои работы, материалы, избранное и наборы останутся. Готовые сметы не изменятся.', 'Сбросить', () => {
+  const wp = {}; for (const k of Object.keys(S.cat.w)) if (S.cat.w[k] && S.cat.w[k].p !== undefined) wp[k] = S.cat.w[k].p; const m = clone(S.cat.m), kk = clone(S.cat.k);
+  for (const k of Object.keys(S.cat.w)) if (S.cat.w[k]) delete S.cat.w[k].p; S.cat.m = {}; S.cat.k = {}; touchCat(); render();
+  undoable('Цены сброшены', () => { for (const [k, p] of Object.entries(wp)) S.cat.w[k] = Object.assign({}, S.cat.w[k] || {}, { p }); S.cat.m = m; S.cat.k = kk; touchCat(); });
+}, true);
 ACT.setRound = t => { S.settings.round = Number(t.dataset.id) || 0; touchSet(); render(); };
 ACT.setBasis = t => { S.settings.basis = t.dataset.id === 'w' ? 'w' : 'f'; touchSet(); render(); };
 ACT.demo = () => { makeDemo(); render(); toast('Пример добавлен в список смет'); };
@@ -1283,12 +1355,18 @@ ACT.restore = () => $('#fileIn').click();
 ACT.restoreText = () => openSheet(restoreSheet);
 ACT.restoreTextOk = () => { let d = null; try { d = JSON.parse(($('#rtext') || {}).value || ''); } catch (e) { d = null; } confirmRestore(d); };
 function confirmRestore(d) { if (!d || d.app !== 'smeta-plotnika' || !d.objs) { toast('Это не резервная копия «Сметы плотника»'); return; } ask('Восстановить данные?', 'Текущие сметы и справочник заменятся копией (' + Object.keys(d.objs).length + ' ' + plural(Object.keys(d.objs).length, 'объект', 'объекта', 'объектов') + ').', 'Восстановить', () => applyBackup(d)); }
-function applyBackup(d) {
+function replaceAll(d) {
   for (const id of Object.keys(S.objs)) if (!d.objs[id]) { DELETED['o_' + id] = true; DIRTY['o_' + id] = ++REV; }
   S.settings = normSettings(d.settings); S.cat = normCat(d.cat); S.objs = {};
-  for (const [id, o] of Object.entries(d.objs)) { S.objs[id] = normObj(o); delete DELETED['o_' + id]; DIRTY['o_' + id] = ++REV; }
-  S.settings.upd = Date.now(); S.cat.upd = Date.now(); DIRTY.settings = ++REV; DIRTY.catalog = ++REV;
-  inval(); saveLocalNow(); schedPush(300); go('list', { obj: null, room: null }); toast('Данные восстановлены');
+  const now = Date.now(), list = Object.entries(d.objs).sort((a, b) => nz(a[1] && a[1].upd) - nz(b[1] && b[1].upd));
+  list.forEach(([id, o], i) => { const n = normObj(o); n.upd = now + i; S.objs[id] = n; delete DELETED['o_' + id]; DIRTY['o_' + id] = ++REV; });
+  S.settings.upd = now; S.cat.upd = now; DIRTY.settings = ++REV; DIRTY.catalog = ++REV;
+  inval(); saveLocalNow(); schedPush(300);
+}
+function applyBackup(d) {
+  const prev = { settings: clone(S.settings), cat: clone(S.cat), objs: clone(S.objs) };
+  replaceAll(d); go('list', { obj: null, room: null });
+  undoable('Данные восстановлены', () => { replaceAll(prev); V.view = 'list'; V.obj = null; V.room = null; });
 }
 
 ACT.docFixed = t => { const o = curObj(); o.docs.fixed = t.dataset.id === '1'; touchObj(o); render(); };
@@ -1302,8 +1380,8 @@ ACT.rcAddPay = () => { const o = curObj(); o.pays.push({ id: uid(), d: RC.date |
 ACT.saveRcPdf = () => { const o = curObj(); if (!o) return; return saveDoc(receiptHtml(o, RC), fileBase(o, 'Расписка') + ' ' + fdate(RC.date || today())); };
 
 ACT.setInfo = t => { SETID = t.dataset.id; openSheet(setInfoSheet); };
-ACT.setItemDel = t => { const st = S.cat.sets.find(x => x.id === SETID); if (!st) return; st.items.splice(Number(t.dataset.id), 1); touchCat(); renderSheet(); };
-ACT.delSetIn = () => ask('Удалить набор?', '', 'Удалить', () => { S.cat.sets = S.cat.sets.filter(x => x.id !== SETID); touchCat(); render(); }, true);
+ACT.setItemDel = t => { const st = S.cat.sets.find(x => x.id === SETID); if (!st) return; const i = Number(t.dataset.id), it = st.items.splice(i, 1)[0]; if (!it) return; touchCat(); renderSheet(); const sid = st.id; undoable('Работа убрана из набора', () => { const s2 = S.cat.sets.find(x => x.id === sid); if (s2) { s2.items.splice(Math.min(i, s2.items.length), 0, it); touchCat(); } }); };
+ACT.delSetIn = () => ask('Удалить набор?', '', 'Удалить', () => { const x = cutItem(S.cat.sets, SETID); if (!x) return; touchCat(); render(); undoable('Набор удалён', () => { putItem(S.cat.sets, x); touchCat(); }); }, true);
 ACT.setCopy = () => { const st = SETS.find(x => x.id === SETID); if (!st) return; const c = { id: 'cs_' + uid(), n: st.n + ' (свой)', items: clone(st.items) }; S.cat.sets.push(c); touchCat(); SETID = c.id; render(); renderSheet(0); toast('Свой набор создан — уберите лишнее крестиком'); };
 
 /* ---------- события ---------- */
