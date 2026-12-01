@@ -229,7 +229,7 @@ const WORKS = [
 ['О3', 'Вагонка: скосы, нестандартные стены', 'м²', 900, '', 'slope', { t: 'panel', m: 'evro96' }],
 ['О4', 'Имитация бруса', 'м²', 750, '350–1 000', 'walls', { t: 'panel', m: 'imit143' }],
 ['О5', 'Блок-хаус', 'м²', 1000, '500–1 000', 'walls', { t: 'panel', m: 'bh146' }],
-['О6', 'Планкен', 'м²', 750, 'нет данных (как О4)', 'walls', { t: 'panel', m: 'plank140' }],
+['О6', 'Планкен', 'м²', 750, 'нет данных (как имитация бруса)', 'walls', { t: 'panel', m: 'plank140' }],
 ['О7', 'Фасадная обшивка снаружи', 'м²', 650, '400–1 500', 'walls', { t: 'panel', m: 'imit143' }],
 ['О8', 'Фронтон с каркасом', 'м²', 2900, '2 300–3 600', 'gab'],
 ['О9', 'Подшивка карнизов и свесов', 'пог. м', 1500, '1 500–2 500', 'man'],
@@ -753,7 +753,7 @@ VIEWS.cat = () => topWrap(bar({ title: 'Справочник', sub: 'Цены С
 function catWorks() { return `<div class="srch">${ic('search')}${txtIn(V.cq, v => { V.cq = v || ''; const el = $('#cwl'); if (el) el.innerHTML = cwlHtml(); }, { doc: 'none', ph: 'Поиск работы', id: 'cq', al: 'Поиск работы' })}</div><p class="small mute">Цена здесь — для новых смет. Нажмите на название, чтобы добавить в избранное или скрыть.</p><div id="cwl">${cwlHtml()}</div><button class="btn w" data-a="newWork">${ic('plus')} Своя работа</button>`; }
 function cwlHtml() {
   const q = (V.cq || '').trim().toLowerCase(), ws = allWorks().filter(w => !q || (w.n + ' ' + w.code).toLowerCase().includes(q));
-  const h = GR.map(([g, n]) => { const gs = ws.filter(w => w.g === g); return gs.length ? `<div class="gh">${esc(n)}</div>` + gs.map(w => `<div class="cr${w.hide ? ' hid' : ''}"><button class="crn" data-a="editWork" data-id="${esc(w.code)}"><span class="t">${w.fav ? '★ ' : ''}${esc(w.n)}</span><span class="d">${w.custom ? 'своя' : esc(w.code)} · ${esc(w.u)}${w.r ? ' · рынок ' + esc(w.r) : ''}${w.hide ? ' · скрыта' : ''}</span></button><div class="crp">${numIn(w.p, v => setWorkPrice(w.code, v), { doc: 'cat', u: '₽', ph: '—', al: 'Цена: ' + w.n })}</div></div>`).join('') : ''; }).join('');
+  const h = GR.map(([g, n]) => { const gs = ws.filter(w => w.g === g); return gs.length ? `<div class="gh">${esc(n)}</div>` + gs.map(w => `<div class="cr${w.hide ? ' hid' : ''}"><button class="crn" data-a="editWork" data-id="${esc(w.code)}"><span class="t">${w.fav ? '★ ' : ''}${esc(w.n)}</span><span class="d">${w.custom ? 'своя · ' : ''}${esc(w.u)}${w.r ? ' · ' + esc(mkt(w.r)) : ''}${w.hide ? ' · скрыта' : ''}</span></button><div class="crp">${numIn(w.p, v => setWorkPrice(w.code, v), { doc: 'cat', u: '₽', ph: '—', al: 'Цена: ' + w.n })}</div></div>`).join('') : ''; }).join('');
   return h || '<p class="mute">Ничего не нашлось.</p>';
 }
 function matParams(m) { switch (m.k) { case 'panel': return 'раб. ' + fq(m.w) + ' мм, полная ' + fq(m.fw) + (m.gap ? ', зазор ' + fq(m.gap) : '') + ', ' + fq(m.len) + ' м'; case 'bar': case 'mold': return (m.len ? fq(m.len) : '?') + ' м'; case 'sheet': return fq(m.area) + ' м²/лист'; case 'roll': return (m.area ? fq(m.area) : '?') + ' м²/' + (m.u || 'рулон'); case 'liquid': return fq(m.cons, 3) + ' ' + m.cu + '/м² за слой, фасовка ' + (m.pack ? fq(m.pack) + ' ' + m.cu : '?'); case 'fast': return m.per + ' шт/упак'; } return ''; }
@@ -761,16 +761,16 @@ function catMats() {
   const ms = allMats();
   return Object.keys(CATN).map(cat => { const gs = ms.filter(m => (m.c || 'own') === cat); return gs.length ? `<div class="gh">${esc(CATN[cat])}</div>` + gs.map(m => `<div class="cr"><button class="crn" data-a="editMatCat" data-id="${esc(m.id)}"><span class="t">${esc(m.n)}</span><span class="d">${esc(matParams(m))} · ${esc(pu(m))}${m.chk ? ' · ' + esc(m.chk) : ''}</span></button><div class="crp">${numIn(m.p, v => setMatPrice(m.id, v), { doc: 'cat', u: '₽', ph: '—', al: 'Цена: ' + m.n })}</div></div>`).join('') : ''; }).join('') + `<button class="btn w" data-a="newMat">${ic('plus')} Свой материал</button>`;
 }
-function coefWhere(c) { if (c.lay) return 'переключатель раскладки в обшивке'; if (c.fix) return 'переключатель крепежа в обшивке'; if (c.codes) return c.codes.join(', '); if (c.g === '*') return 'все работы'; return (c.g || '').split('').map(g => lcf(GRN[g] || g)).join(', ') + (c.not ? ' (кроме ' + c.not.join(', ') + ')' : ''); }
+function coefWhere(c) { if (c.lay) return 'переключатель раскладки в обшивке'; if (c.fix) return 'переключатель крепежа в обшивке'; if (c.codes) return c.codes.map(x => lcf(wnm(x))).join(', '); if (c.g === '*') return 'все работы'; return (c.g || '').split('').map(g => lcf(GRN[g] || g)).join(', ') + (c.not ? ' (кроме «' + c.not.map(wnm).join('», «') + '»)' : ''); }
 function catCoefs() {
   const cs = allCoefs(), list = cs.filter(c => !c.lay && !c.fix).concat(cs.filter(c => c.lay || c.fix));
   return `<p class="small mute">Коэффициенты перемножаются. Значение 1 — выключен (такой не показывается в работах).</p>` + list.map(c => `<div class="cr"><${c.custom ? `button class="crn" data-a="editCoef" data-id="${esc(c.id)}"` : 'div class="crn"'}><span class="t">${esc(c.n)}</span><span class="d">${esc(coefWhere(c))}${c.custom ? ' · свой' : ''}</span></${c.custom ? 'button' : 'div'}><div class="crp">${numIn(c.v, v => setCoef(c.id, v), { doc: 'cat', u: '×', ph: '1', al: 'Коэффициент: ' + c.n })}</div></div>`).join('') + `<p class="small mute">Региональный коэффициент ко всей смете — в «Настройках».</p><button class="btn w" data-a="newCoef">${ic('plus')} Свой коэффициент</button>`;
 }
 function catSets() {
-  const names = s => s.items.map(it => shortN((work(it[0]) || { n: it[0] }).n)).join(' · ');
-  return SETS.map(s => `<div class="mr" style="cursor:default"><div class="sp"><div class="t">${esc(s.n)}</div><div class="d">${esc(names(s))}</div></div><label class="sw" style="min-height:44px"><input type="checkbox" aria-label="Показывать набор «${esc(s.n)}»" data-b="${bk(CB, v => { S.cat.hideSets = v ? S.cat.hideSets.filter(x => x !== s.id) : S.cat.hideSets.concat(s.id); }, { doc: 'cat' })}"${S.cat.hideSets.includes(s.id) ? '' : ' checked'}></label></div>`).join('')
-    + S.cat.sets.map(s => `<div class="mr" style="cursor:default"><div class="sp"><div class="t">${esc(s.n)} <span class="kk">· свой</span></div><div class="d">${esc(names(s))}</div></div><button class="ib" data-a="delSet" data-id="${esc(s.id)}" aria-label="Удалить набор">${ic('trash')}</button></div>`).join('')
-    + '<p class="mute small">Свой набор: откройте помещение с нужными работами → меню «⋯» → «Сохранить работы как набор». Галочка — показывать набор при выборе.</p>';
+  const sample = SAMPLE_ROOM();
+  return '<div class="note">Набор — готовый комплект работ для типового помещения. В помещении нажмите «+ Набор работ»: все работы добавятся разом, объёмы возьмутся из замеров. Нажмите на набор, чтобы посмотреть состав и цену.</div><p class="small mute">Цена в карточках — пример для комнаты 4 × 3 × 2,5 м с окном и дверью, только работы.</p>'
+    + SETS.concat(S.cat.sets).map(st => setCard(st, sample)).join('')
+    + '<p class="mute small">Свой набор: откройте помещение с нужными работами → меню «⋯» → «Сохранить работы как набор». Или откройте готовый набор → «Сделать свой на его основе» и уберите лишнее.</p>';
 }
 function sNum(label, key, opt) { return fld(label, numIn(S.settings[key], v => { S.settings[key] = v == null ? DEF[key] : v; }, Object.assign({ doc: 'set' }, opt || {}))); }
 VIEWS.set = () => {
@@ -782,7 +782,7 @@ VIEWS.set = () => {
 <section class="card"><h2>Материалы</h2><div class="g2">${sNum('Запас: прямо', 'wS', { u: '%', id: 'sWS' })}${sNum('Запас: диагональ', 'wD', { u: '%', id: 'sWD' })}${sNum('Запас: ёлочка', 'wH', { u: '%', id: 'sWH' })}${sNum('Запас: доска пола', 'wFloor', { u: '%', id: 'sWF' })}${sNum('Шаг обрешётки', 'lath', { u: 'м', id: 'sLath' })}${sNum('Нестроганая поверхность', 'rough', { u: '×', id: 'sRough' })}</div><h4>Цена досок за м² — по ширине</h4>${segv([['f', 'Полной'], ['w', 'Рабочей']], s.basis, 'setBasis')}<p class="small mute">Если магазин считает м² по рабочей ширине — переключите.</p></section>
 <section class="card"><h2>Себе</h2>${sNum('Моя дневная ставка', 'dayRate', { u: '₽', id: 'sDay' })}<p class="small mute">Нужна только для проверки «сколько выходит в день». Заказчик её не видит.</p></section>
 ${phoneCard()}<section class="card"><h2>Данные</h2><p><b data-sync>${esc(syncText())}</b></p><p class="small mute">${PWA ? 'Сметы хранятся на этом телефоне. Время от времени сохраняйте копию — на случай смены или потери телефона.' : DB ? 'Сметы хранятся в облаке приложения под вашим аккаунтом и в этом браузере.' : 'Сейчас сметы хранятся только в этом браузере — делайте копию.'}</p><div class="btns"><button class="btn" data-a="backup">${DL ? 'Сохранить копию' : 'Скопировать копию'}</button><button class="btn" data-a="restore">Восстановить из файла</button><button class="btn" data-a="restoreText">Вставить копию текстом</button>${Object.values(S.objs).some(o => o.demo) ? '' : '<button class="btn" data-a="demo">Показать пример</button>'}</div></section>
-<p class="small mute">Смета плотника · версия 1.1 · ноябрь 2026. Стартовые цены и нормы расхода — из открытых источников по СПб и Ленобласти; сечения лаг и балок — по расчёту конструктора.</p></main>${nav('set')}`;
+<p class="small mute">Смета плотника · версия 1.1.2 · декабрь 2026. Стартовые цены и нормы расхода — из открытых источников по СПб и Ленобласти; сечения лаг и балок — по расчёту конструктора.</p></main>${nav('set')}`;
 };
 
 /* ---------- смета заказчику: текст и документ ---------- */
@@ -992,7 +992,7 @@ function lineSheet() {
   if (!l) return head('Строка удалена');
   const w = lineWork(l), M = metrics(r), rec = w.mat, C = () => lineC(r.id, l.id) || { qty: 0, unit: null, sum: 0, needs: [] };
   const srcs = r.zone ? ['man'] : srcFor(w.u).filter(s => s === 'man' || s === l.src || nz(M[s]) > 0), fillCat = !w.gone && w.p == null;
-  let h = head(w.n, (w.gone ? 'работы нет в справочнике' : (w.custom ? 'своя работа' : w.code) + ' · ' + (GRN[w.g] || '')) + (w.r ? ' · рынок СПб: ' + w.r + ' ₽' : ''));
+  let h = head(w.n, (w.gone ? 'работы нет в справочнике' : (w.custom ? 'своя работа · ' : '') + (GRN[w.g] || '')) + (w.r ? ' · ' + mkt(w.r) : ''));
   h += `<div class="res"><div class="big tn">${out(() => rub(C().sum))}</div><div class="mute tn">${out(() => { const c = C(); return fq(c.qty) + ' ' + w.u + ' × ' + (c.unit == null ? 'цена не задана' : rub(c.unit)) + (l.grey ? ' · вне итога' : ''); })}</div></div>`;
   if (srcs.length > 1) h += `<h4>Объём из замеров</h4><div class="chips">${srcs.map(s => `<button class="chip${l.src === s ? ' on' : ''}" data-a="lsrc" data-id="${s}">${esc(SRC[s][0])}${s !== 'man' ? ' · ' + esc(fq(M[s])) : ''}</button>`).join('')}</div>`;
   if (l.src === 'man') h += `<h4>Объём</h4>${numIn(l.q, v => { l.q = v == null ? 0 : Math.max(0, v); }, { u: w.u, ph: '0', id: 'lq', al: 'Объём' })}`;
@@ -1035,7 +1035,7 @@ function wlHtml() {
   else if (PQ.g) ws = ws.filter(w => w.g === PQ.g);
   else grouped = true;
   if (!ws.length) return `<p class="mute">${q ? 'Ничего не нашлось. Свою работу можно добавить в «Справочнике».' : PQ.g === 'fav' ? 'Отметьте звёздочкой работы, которые делаете чаще всего.' : PQ.g === 'rec' ? 'Здесь появятся недавно добавленные работы.' : 'Пусто'}</p>`;
-  const item = w => `<div class="wi${PQ.done[w.code] ? ' done' : ''}"><button class="wadd" data-a="addWork" data-id="${esc(w.code)}"><span class="t">${esc(w.n)}</span><span class="d">${w.p == null ? 'цена не задана' : esc(rub(w.p)) + ' за ' + esc(w.u)}${w.r ? ' · рынок ' + esc(w.r) : ''}${PQ.done[w.code] ? ' · добавлено ✓' : ''}</span></button><button class="ib star${w.fav ? ' on' : ''}" data-a="favWork" data-id="${esc(w.code)}" aria-label="Избранное" aria-pressed="${w.fav}">${ic('star')}</button></div>`;
+  const item = w => `<div class="wi${PQ.done[w.code] ? ' done' : ''}"><button class="wadd" data-a="addWork" data-id="${esc(w.code)}"><span class="t">${esc(w.n)}</span><span class="d">${w.p == null ? 'цена не задана' : esc(rub(w.p)) + ' за ' + esc(w.u)}${w.r ? ' · ' + esc(mkt(w.r)) : ''}${PQ.done[w.code] ? ' · добавлено ✓' : ''}</span></button><button class="ib star${w.fav ? ' on' : ''}" data-a="favWork" data-id="${esc(w.code)}" aria-label="Избранное" aria-pressed="${w.fav}">${ic('star')}</button></div>`;
   if (!grouped) return ws.map(item).join('');
   return GR.map(([g, n]) => { const gs = ws.filter(w => w.g === g); return gs.length ? `<div class="gh">${esc(n)}</div>` + gs.map(item).join('') : ''; }).join('');
 }
@@ -1044,7 +1044,7 @@ function pickSheet() {
   const chips = [['', 'Все'], ['fav', 'Избранное'], ['rec', 'Недавние']].concat(GR);
   return `<div class="shead"><div class="sp"><h3>Добавить работу</h3><div class="mute small">${esc(r ? r.name : '')}${n ? ' · добавлено: ' + n : ''}</div></div><button class="btn s y" data-a="closeSheet">Готово</button></div><div class="srch">${ic('search')}${txtIn(PQ.q, v => { PQ.q = v || ''; const el = $('#wl'); if (el) el.innerHTML = wlHtml(); }, { doc: 'none', ph: 'Поиск: вагонка, плинтус, лаги…', id: 'pq', al: 'Поиск работы' })}</div><div class="chips h">${chips.map(([k, nm]) => `<button class="chip${PQ.g === k ? ' on' : ''}" data-a="pickG" data-id="${esc(k)}">${esc(nm)}</button>`).join('')}</div><div id="wl">${wlHtml()}</div>`;
 }
-const setSheet = () => head('Добавить набор', 'Типовой комплект работ; лишнее потом удалите') + (allSets().map(s => `<div class="item" role="button" tabindex="0" data-a="addSet" data-id="${esc(s.id)}" style="margin-bottom:10px"><div class="sp"><div class="t">${esc(s.n)}</div><div class="d">${esc(s.items.map(it => shortN((work(it[0]) || { n: it[0] }).n)).join(' · '))}</div></div>${ic('plus')}</div>`).join('') || '<p class="mute">Наборов нет.</p>');
+const setSheet = () => { const r = curRoom(); return head('Добавить набор', 'Нажмите на набор: покажу состав и цену для этого помещения') + (r ? allSets().map(st => setCard(st, r)).join('') : '') + (allSets().length ? '' : '<p class="mute">Наборов нет — включите их в «Справочнике» → «Наборы».</p>'); };
 function objInfoSheet() {
   const o = curObj(); if (!o) return head('Объект удалён');
   return `<div class="shead"><div class="sp"><h3>${OI_NEW ? 'Новый объект' : 'Данные объекта'}</h3></div><button class="ib" data-a="objInfoDone" aria-label="Готово">${ic('x')}</button></div>
@@ -1079,7 +1079,7 @@ function manMatSheet() {
 function workSheet() {
   const w = work(WK); if (!w) return head('Работа удалена');
   const def = w.custom ? S.cat.cw.find(x => x.code === WK) : null, ov = () => (S.cat.w[WK] = S.cat.w[WK] || {}), base = WMAP[WK];
-  let h = head(w.n, (def ? 'своя работа' : w.code) + ' · ' + (GRN[w.g] || '') + (w.r ? ' · рынок СПб: ' + w.r + ' ₽' : ''));
+  let h = head(w.n, (def ? 'своя работа · ' : '') + (GRN[w.g] || '') + (w.r ? ' · ' + mkt(w.r) : ''));
   if (def) {
     h += fld('Название', txtIn(def.n, v => { def.n = v; }, { doc: 'cat', id: 'wN' }));
     h += `<div class="g2">${fld('Единица', selIn(UNITS.map(u => [u, u]), def.u, v => { def.u = v; if (!srcFor(v).includes(def.src)) def.src = 'man'; }, { doc: 'cat', re: true, id: 'wU' }))}${fld('Группа', selIn(GR, def.g, v => { def.g = v; }, { doc: 'cat', id: 'wG' }))}</div>`;
@@ -1135,6 +1135,35 @@ function receiptSheet() {
   h += docMiss(o) + `<div class="paperwrap" style="margin-top:12px"><div class="paper">${receiptHtml(o, RC)}</div></div>`;
   const has = o.pays.some(p => Math.round(nz(p.a)) === Math.round(nz(RC.amount)) && p.d === RC.date);
   return h + `<div class="btns">${DL ? `<button class="btn y" data-a="saveRcPdf">${ic('file')} PDF</button>` : ''}${has || !(RC.amount > 0) ? '' : '<button class="btn" data-a="rcAddPay">Записать в оплаты</button>'}<button class="btn" data-a="closeSheet">Закрыть</button></div>`;
+}
+/* ---------- наборы: просмотр состава и цены ---------- */
+const mkt = r => !r ? '' : /\d/.test(r) ? 'рынок ' + r + ' ₽' : r;
+const wnm = code => { const w = work(code); return w ? w.n.replace(/\s*\([^)]*\)/g, '') : 'работа'; };
+const SAMPLE_ROOM = () => normRoom({ name: 'Пример', L: 4, W: 3, H: 2.5, dep: 0.2, ops: [{ id: 'sw', t: 'w', w: 1.2, h: 1.4, n: 1 }, { id: 'sd', t: 'd', w: 0.8, h: 2, n: 1 }] });
+const isCustomSet = s => S.cat.sets.some(x => x.id === s.id);
+const findSet = id => SETS.concat(S.cat.sets).find(x => x.id === id) || null;
+let SETID = null;
+function setPreview(set, room) {
+  const o = normObj({}), r = normRoom(clone(room)); r.lines = [];
+  for (const it of set.items) addLine(o, r, it[0], it[1], it[2]);
+  const M = metrics(r), rows = r.lines.map(l => lcalc(l, M));
+  return { rows, total: rows.reduce((s, x) => s + x.sum, 0) };
+}
+function setCard(s, room) {
+  const pv = setPreview(s, room), hid = S.cat.hideSets.includes(s.id), n = pv.rows.length;
+  return `<div class="item" role="button" tabindex="0" data-a="setInfo" data-id="${esc(s.id)}" style="margin-bottom:10px"><div class="sp"><div class="t">${esc(s.n)}${isCustomSet(s) ? ' <span class="kk">· свой</span>' : ''}</div><div class="d">${n} ${plural(n, 'работа', 'работы', 'работ')} · работы ≈ ${esc(rub(pv.total))}${hid ? ' · скрыт' : ''}</div></div><div class="small mute" style="white-space:nowrap">Состав</div>${ic('chev', 'chev')}</div>`;
+}
+function setInfoSheet() {
+  const s = findSet(SETID); if (!s) return head('Набор удалён');
+  const inRoom = V.view === 'room' && !!curRoom(), room = inRoom ? curRoom() : SAMPLE_ROOM(), custom = isCustomSet(s), pv = setPreview(s, room), n = pv.rows.length;
+  const ctx = inRoom ? 'Для помещения «' + (room.name || 'Помещение') + '»' + (room.zone ? ' — объёмы вручную' : dimsTxt(room)) : 'Пример для комнаты 4 × 3 × 2,5 м с окном и дверью';
+  let h = head(s.n, ctx);
+  h += pv.rows.map((x, i) => { const man = x.l.src === 'man'; const how = man && !(x.qty > 0) ? 'объём укажете после добавления' : (man ? 'вручную' : lcf(SRC[x.l.src][0])) + ' · ' + fq(x.qty) + ' ' + x.w.u + ' × ' + (x.unit == null ? 'цена?' : rub(x.unit));
+    return `<div class="mr" style="cursor:default"><div class="sp"><div class="t">${esc(x.w.n)}</div><div class="d">${esc(how)}</div></div><div class="sum">${esc(rub(x.sum))}</div>${custom && !inRoom ? `<button class="ib" data-a="setItemDel" data-id="${i}" aria-label="Убрать из набора">${ic('x')}</button>` : ''}</div>`; }).join('');
+  h += `<div class="kv"><span>Итого работы</span><b>≈ ${esc(rub(pv.total))}</b></div><p class="small mute">Материалы к закупке посчитаются после добавления — на вкладке «Материалы». Лишние работы можно удалить.</p>`;
+  if (inRoom) return h + `<div class="stackb" style="margin-top:12px"><button class="btn y" data-a="addSet" data-id="${esc(s.id)}">${ic('plus')} Добавить ${n} ${plural(n, 'работу', 'работы', 'работ')}</button><button class="btn" data-a="closeSheet">Отмена</button></div>`;
+  if (custom) return h + fld('Название набора', txtIn(s.n, v => { s.n = v || 'Свой набор'; }, { doc: 'cat', id: 'setN' })) + `<div class="btns"><button class="btn del" data-a="delSetIn">${ic('trash')} Удалить набор</button><button class="btn y" data-a="closeSheet">Готово</button></div>`;
+  return h + chk('Показывать при выборе наборов', !S.cat.hideSets.includes(s.id), v => { S.cat.hideSets = v ? S.cat.hideSets.filter(x => x !== s.id) : S.cat.hideSets.concat(s.id); }, { doc: 'cat', re: true }) + `<div class="btns"><button class="btn" data-a="setCopy">${ic('copy')} Сделать свой на его основе</button><button class="btn y" data-a="closeSheet">Готово</button></div>`;
 }
 /* ---------- действия ---------- */
 const ACT = {};
@@ -1271,6 +1300,11 @@ ACT.rcPick = t => { const p = curObj().pays.find(x => x.id === t.dataset.id); if
 ACT.rcPurpose = t => { RC.purpose = t.dataset.id; renderSheet(); };
 ACT.rcAddPay = () => { const o = curObj(); o.pays.push({ id: uid(), d: RC.date || today(), a: Math.round(nz(RC.amount)), c: { adv: 'Аванс', pay: 'Оплата', fin: 'Окончательный расчёт' }[RC.purpose] || '' }); touchObj(o); render(); renderSheet(); toast('Оплата записана'); };
 ACT.saveRcPdf = () => { const o = curObj(); if (!o) return; return saveDoc(receiptHtml(o, RC), fileBase(o, 'Расписка') + ' ' + fdate(RC.date || today())); };
+
+ACT.setInfo = t => { SETID = t.dataset.id; openSheet(setInfoSheet); };
+ACT.setItemDel = t => { const st = S.cat.sets.find(x => x.id === SETID); if (!st) return; st.items.splice(Number(t.dataset.id), 1); touchCat(); renderSheet(); };
+ACT.delSetIn = () => ask('Удалить набор?', '', 'Удалить', () => { S.cat.sets = S.cat.sets.filter(x => x.id !== SETID); touchCat(); render(); }, true);
+ACT.setCopy = () => { const st = SETS.find(x => x.id === SETID); if (!st) return; const c = { id: 'cs_' + uid(), n: st.n + ' (свой)', items: clone(st.items) }; S.cat.sets.push(c); touchCat(); SETID = c.id; render(); renderSheet(0); toast('Свой набор создан — уберите лишнее крестиком'); };
 
 /* ---------- события ---------- */
 function afterChange(b) { const d = b.doc || 'obj'; if (d === 'obj') touchObj(curObj()); else if (d === 'set') touchSet(); else if (d === 'cat') touchCat(); }

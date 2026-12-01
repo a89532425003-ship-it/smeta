@@ -1,6 +1,6 @@
 // Смета плотника — работа без интернета.
 // Копии файлов лежат и в кэше, и в IndexedDB: на этом сайте могут жить другие приложения, и их обновление может стереть чужой кэш.
-const CACHE = 'smeta-v1.1.2';
+const CACHE = 'smeta-v1.1.3';
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./vendor/html2pdf.bundle.min.js", "./fonts/fonts.css", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./fonts/fira-sans-condensed-cyrillic-600-normal.woff2", "./fonts/fira-sans-condensed-cyrillic-700-normal.woff2", "./fonts/fira-sans-condensed-latin-600-normal.woff2", "./fonts/fira-sans-condensed-latin-700-normal.woff2", "./fonts/fira-sans-condensed-latin-ext-600-normal.woff2", "./fonts/fira-sans-condensed-latin-ext-700-normal.woff2", "./fonts/fira-sans-cyrillic-400-normal.woff2", "./fonts/fira-sans-cyrillic-500-normal.woff2", "./fonts/fira-sans-cyrillic-600-normal.woff2", "./fonts/fira-sans-cyrillic-700-normal.woff2", "./fonts/fira-sans-latin-400-normal.woff2", "./fonts/fira-sans-latin-500-normal.woff2", "./fonts/fira-sans-latin-600-normal.woff2", "./fonts/fira-sans-latin-700-normal.woff2", "./fonts/fira-sans-latin-ext-400-normal.woff2", "./fonts/fira-sans-latin-ext-500-normal.woff2", "./fonts/fira-sans-latin-ext-600-normal.woff2", "./fonts/fira-sans-latin-ext-700-normal.woff2"];
 const DBN = 'smeta-sw', ST = 'files';
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
